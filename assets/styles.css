@@ -161,8 +161,7 @@ header .row{gap:5px}
 }
 
 .obsidian-dialog {
-  max-width: min(460px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  max-width: 720px;
   padding: 22px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -170,8 +169,6 @@ header .row{gap:5px}
   color: var(--body);
   box-shadow: var(--shadow);
 }
-
-.obsidian-dialog::backdrop { background: rgb(15 23 42 / .45); }
 
 .obsidian-heading {
   display: flex;

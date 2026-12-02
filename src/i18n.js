@@ -12,6 +12,8 @@ const dictionary = {
   "Projects": "项目经历",
   "Philosophy": "方法论",
   "Templates": "简历模板",
+  "Archive Maintenance": "档案维护",
+  "Sync encrypted notes from Obsidian, write edits back, and import Markdown folders.": "同步 Obsidian 加密档案、写回修改，并导入 Markdown 文件夹。",
   "Workspace": "工作区",
   "Maintain": "维护区",
   "Career Studio": "职业工作室",
