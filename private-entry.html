@@ -9,11 +9,11 @@ permalink: /index.html
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
   <title>Career Studio · Jonathan ZHU</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="assets/styles.css">
-  <script type="module" src="./src/entry.js?v=1"></script>
+  <link rel="stylesheet" href="assets/styles.css?v=2">
+  <script type="module" src="./src/entry.js?v=2"></script>
 </head>
 <body>
   <p id="entry-status" class="entry-status" role="status">正在验证私人领域会话。</p>
@@ -30,10 +30,30 @@ permalink: /index.html
     <div class="row">
       <small>LOCAL-FIRST · V0.31</small>
       <button id="language">中文</button>
+      <button id="obsidian-open" type="button">Obsidian</button>
       <button id="import-markdown">Import Markdown</button>
       <input id="markdown-folder" type="file" webkitdirectory multiple hidden>
     </div>
   </header>
+  <p class="obsidian-notice" id="obsidian-notice" role="status" hidden></p>
+  <dialog class="obsidian-dialog" id="obsidian-dialog" aria-labelledby="obsidian-title">
+    <div class="obsidian-heading">
+      <h2 id="obsidian-title" data-label="title">Obsidian connection</h2>
+      <button type="button" id="obsidian-close" data-label="close">Close</button>
+    </div>
+    <p data-label="setup"></p>
+    <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" data-label="create"></a>
+    <form id="obsidian-form" autocomplete="off">
+      <label for="obsidian-token" data-label="token"></label>
+      <input type="password" id="obsidian-token" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      <div class="row">
+        <button type="submit" class="primary" id="obsidian-connect" data-label="connect"></button>
+        <button type="button" id="obsidian-sync" data-label="sync" hidden></button>
+        <button type="button" id="obsidian-disconnect" data-label="disconnect" hidden></button>
+      </div>
+    </form>
+    <p id="obsidian-feedback" role="status"></p>
+  </dialog>
   <div class="shell">
     <aside id="nav"></aside>
     <main id="main"></main>

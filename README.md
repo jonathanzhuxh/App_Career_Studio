@@ -1,7 +1,9 @@
 # Career Studio
 
-The public framework starts with an empty profile. Open `index.html` in a browser for local use, or use [the private portal](https://jonathanzhuxh.github.io/app_career_studio/).
+Open [Career Studio](https://jonathanzhuxh.github.io/app_career_studio/) from the private portal.
 
-Use **Import Markdown** to select your local Obsidian career folder containing `profile.md`, plus any `experience/`, `projects/`, and `philosophy/` subdirectories. The app reads those Markdown files on the device. The data is not uploaded. A new import updates the career profile and its records while retaining the browser's job applications, drafts, and templates.
+Select **Obsidian** and add a fine-grained GitHub token with access to only `backup_obsidian` and **Contents: Read-only**. After the first connection, Career Studio reads Markdown from `3-Project/3.2 Career Studio/` each time it opens in that browser. **Sync now** checks for updates manually. Tokens are encrypted with a key derived from the private portal Vault and stored in the current browser.
 
-Do not commit personal notes or generated personal data to this framework.
+Obsidian is the source for the career profile, experience, projects, and philosophy. Applications, drafts, and templates stay in the browser. Sync replaces the career records when the Markdown changes and preserves those application materials. Career Studio does not write to GitHub. The existing browser cache keeps the most recently loaded career records available if a sync fails.
+
+**Import Markdown** also accepts a local Obsidian folder containing `profile.md` and optional `experience/`, `projects/`, and `philosophy/` directories. The public framework can be opened locally using `index.html`.

@@ -153,3 +153,34 @@ header .row{gap:5px}
 .private-brand { display: flex; align-items: center; gap: 12px; }
 .private-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 8px; color: var(--accent); background: var(--surface); }
 .private-home:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.obsidian-notice {
+  margin: 12px 24px 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.obsidian-dialog {
+  max-width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--body);
+  box-shadow: var(--shadow);
+}
+
+.obsidian-dialog::backdrop { background: rgb(15 23 42 / .45); }
+
+.obsidian-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.obsidian-heading h2 { margin: 0; }
+.obsidian-dialog form { margin-top: 14px; }
+.obsidian-dialog .row { margin-top: 12px; }
+.obsidian-dialog [role="status"] { margin-bottom: 0; color: var(--muted); }

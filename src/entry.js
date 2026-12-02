@@ -1,15 +1,17 @@
 import { accessPath } from '/private/routes.js?v=5';
 import { clearSession, readSession } from '/private/session.js?v=1';
 import { verifyContentKey } from '/private/vault.js?v=4';
+import { createObsidianConnection, deriveObsidianKey } from './obsidian.js?v=1';
 import { readLocalVault, readPublishedVault } from '/private/vault-store.js?v=1';
 
 const app = document.getElementById('career-app');
 const status = document.getElementById('entry-status');
 const scripts = [
   'markdown.js', '../templates/cv.js', 'compatibility.js', 'i18n.js',
-  'docx.js', 'prompts.js', 'app.js',
+  'docx.js', 'prompts.js', 'app.js?v=2',
 ];
 let expiryTimer;
+const lifecycle = new AbortController();
 
 async function verify(rawKey) {
   const local = readLocalVault();
@@ -30,6 +32,7 @@ function loadScript(path) {
 
 function conceal() {
   clearTimeout(expiryTimer);
+  lifecycle.abort();
   app.hidden = true;
 }
 
@@ -41,11 +44,13 @@ function lock() {
 
 async function start() {
   const session = await readSession();
+  let obsidianKey;
   try {
     if (!session || !await verify(session.rawKey) || session.expires <= Date.now()) {
       lock();
       return;
     }
+    obsidianKey = await deriveObsidianKey(session.rawKey);
   } catch {
     status.textContent = '暂时无法验证私人档案，请刷新后重试。';
     return;
@@ -56,6 +61,9 @@ async function start() {
   expiryTimer = setTimeout(lock, Math.max(0, session.expires - Date.now()));
   try {
     for (const script of scripts) await loadScript(script);
+    if (lifecycle.signal.aborted) return;
+    await createObsidianConnection(obsidianKey, lifecycle.signal).restore();
+    if (lifecycle.signal.aborted) return;
     if (session.expires <= Date.now()) {
       lock();
       return;
