@@ -1,7 +1,7 @@
-import { accessPath } from '/private/routes.js?v=5';
+import { accessPath } from '/private/routes.js?v=8';
 import { clearSession, readSession } from '/private/session.js?v=1';
 import { verifyContentKey } from '/private/vault.js?v=4';
-import { createObsidianConnection, deriveObsidianKey } from './obsidian.js?v=3';
+import { createObsidianConnection, deriveObsidianKey } from './obsidian.js?v=4';
 import { readLocalVault, readPublishedVault } from '/private/vault-store.js?v=1';
 
 const app = document.getElementById('career-app');

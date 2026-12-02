@@ -1,10 +1,14 @@
 import { decode, encode } from '/private/vault.js?v=4';
+import { deriveAppKey } from '/private/envelope.js?v=1';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const keyFile = new URL('../obsidian-key.json', import.meta.url);
 const archiveFile = new URL('../obsidian-data.enc.json', import.meta.url);
 const purpose = 'career-studio/obsidian/key-v1';
+const CAREER_REPO = 'app_career_studio';
+const sharedTokenFile = new URL('../write-token.enc.json', import.meta.url);
+const SHARED_TOKEN_PATH = 'write-token.enc.json';
 const writeTokenKey = 'career-studio-obsidian-write-v1';
 const writeTokenPurpose = 'career-studio/obsidian/write-token-v1';
 const REPO_OWNER = 'jonathanzhuxh';
@@ -12,13 +16,7 @@ const REPO_NAME = 'backup_obsidian';
 const REPO_BRANCH = 'main';
 const CAREER_DIR = '3-Project/3.2 Career Studio';
 
-export async function deriveObsidianKey(rawKey) {
-  const source = await crypto.subtle.importKey('raw', rawKey, 'HKDF', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({
-    name: 'HKDF', hash: 'SHA-256', salt: encoder.encode('career-studio'),
-    info: encoder.encode(purpose),
-  }, source, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-}
+export const deriveObsidianKey = rawKey => deriveAppKey(rawKey, 'career-studio');
 
 function keyBox(iv, aad = purpose) {
   return { name: 'AES-GCM', iv, additionalData: encoder.encode(aad) };
@@ -167,7 +165,8 @@ const en = {
   writeConnected: '✓ Write-back enabled (backup_obsidian)',
   writeClear: 'Disconnect',
   writeChecking: 'Verifying token…',
-  writeSaved: 'Write-back enabled. Clicking Save in Maintain will commit directly to backup_obsidian.',
+  writeSavedShared: 'Write-back enabled on all your devices (encrypted copy stored with the app). Other devices pick it up after signing in.',
+  writeSaved: 'Write-back enabled on this device only. To share it across devices, give the token Contents: Read and write on app_career_studio too, then save again. Clicking Save in Maintain will commit directly to backup_obsidian.',
   writeCleared: 'Write-back disconnected. Edits will only be saved in this browser.',
   writeEmpty: 'Enter a GitHub Fine-Grained Token first.',
   writeUnauthorized: 'Token was rejected (401). Check that it is valid and not expired.',
@@ -194,7 +193,8 @@ const zh = {
   writeConnected: '✓ 已启用反向写回（backup_obsidian）',
   writeClear: '断开写回',
   writeChecking: '正在验证令牌…',
-  writeSaved: '反向写回已启用。今后在维护区点击保存会直接提交到 backup_obsidian。',
+  writeSavedShared: '反向写回已在所有设备启用（令牌已加密存放在应用仓库），其他设备登录后自动生效。',
+  writeSaved: '反向写回已启用。仅限本设备；若要跨设备共享，请让令牌同时拥有 app_career_studio 的 Contents 读写权限后重新保存。今后在维护区点击保存会直接提交到 backup_obsidian。',
   writeCleared: '已断开反向写回，后续修改仅保存在当前浏览器。',
   writeEmpty: '请先输入 GitHub Fine-Grained Token。',
   writeUnauthorized: '令牌无效或已过期（401），请检查后重试。',
@@ -243,14 +243,43 @@ export function createObsidianConnection(vaultKey, signal) {
 
   async function loadStoredWriteToken() {
     const raw = localStorage.getItem(writeTokenKey);
-    if (!raw) return;
     try {
-      const box = JSON.parse(raw);
+      let box = raw ? JSON.parse(raw) : null;
+      if (!box) {
+        // Another signed-in device may already have stored the (vault-encrypted) token.
+        const shared = await fetch(sharedTokenFile, { cache: 'no-cache', credentials: 'omit' });
+        if (shared.ok) {
+          box = await shared.json();
+          const token = await decryptWriteToken(vaultKey, box);
+          if (!signal.aborted && token) {
+            localStorage.setItem(writeTokenKey, JSON.stringify(box));
+            writeToken = token;
+          }
+        }
+        return;
+      }
       const token = await decryptWriteToken(vaultKey, box);
       if (!signal.aborted && token) writeToken = token;
     } catch {
-      localStorage.removeItem(writeTokenKey);
+      if (raw) localStorage.removeItem(writeTokenKey);
     }
+  }
+
+  // Best-effort: publish/remove the vault-encrypted token next to the app so other devices pick it up.
+  // Requires the token to also have Contents: write on app_career_studio; otherwise this device only.
+  async function syncSharedToken(token, box, requestSignal) {
+    const apiPath = `/repos/${REPO_OWNER}/${CAREER_REPO}/contents/${SHARED_TOKEN_PATH}`;
+    const existing = await githubRequest('GET', apiPath, undefined, token, requestSignal);
+    const sha = existing.ok ? existing.data?.sha : undefined;
+    if (!box) {
+      if (!sha) return true;
+      return (await githubRequest('DELETE', apiPath, { message: 'chore: remove shared write token', sha }, token, requestSignal)).ok;
+    }
+    return (await githubRequest('PUT', apiPath, {
+      message: 'chore: update shared write token',
+      content: utf8ToBase64(JSON.stringify(box)),
+      ...(sha ? { sha } : {}),
+    }, token, requestSignal)).ok;
   }
 
   async function get(url, requestSignal) {
@@ -447,7 +476,9 @@ export function createObsidianConnection(vaultKey, signal) {
         localStorage.setItem(writeTokenKey, JSON.stringify(box));
         writeToken = candidate;
         if (tokenInput) tokenInput.value = '';
-        writeMessage = 'writeSaved';
+        let shared = false;
+        try { shared = await syncSharedToken(candidate, box, request.signal); } catch { /* local only */ }
+        writeMessage = shared ? 'writeSavedShared' : 'writeSaved';
       } catch (err) {
         if (err?.message === '401') writeMessage = 'writeUnauthorized';
         else if (err?.message === '403' || err?.message === 'readonly') writeMessage = 'writeForbidden';
@@ -462,10 +493,14 @@ export function createObsidianConnection(vaultKey, signal) {
   }
 
   if (tokenClear) {
-    tokenClear.addEventListener('click', () => {
+    tokenClear.addEventListener('click', async () => {
       if (writeBusy || signal.aborted) return;
+      const previous = writeToken;
       localStorage.removeItem(writeTokenKey);
       writeToken = '';
+      if (previous) {
+        try { await syncSharedToken(previous, null); } catch { /* local only */ }
+      }
       if (tokenInput) tokenInput.value = '';
       writeMessage = 'writeCleared';
       refresh();
