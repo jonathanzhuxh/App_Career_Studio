@@ -12,8 +12,8 @@ permalink: /index.html
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
   <title>Career Studio · Jonathan ZHU</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="assets/styles.css?v=4">
-  <script type="module" src="./src/entry.js?v=4"></script>
+  <link rel="stylesheet" href="assets/styles.css?v=6">
+  <script type="module" src="./src/entry.js?v=6"></script>
 </head>
 <body>
   <p id="entry-status" class="entry-status" role="status">正在验证私人领域会话。</p>
@@ -30,17 +30,11 @@ permalink: /index.html
     <div class="row">
       <small>LOCAL-FIRST · V0.31</small>
       <button id="language">中文</button>
-      <button id="obsidian-open" type="button">Obsidian</button>
-      <button id="import-markdown">Import Markdown</button>
-      <input id="markdown-folder" type="file" webkitdirectory multiple hidden>
     </div>
   </header>
   <p class="obsidian-notice" id="obsidian-notice" role="status" hidden></p>
-  <dialog class="obsidian-dialog" id="obsidian-dialog" aria-labelledby="obsidian-title">
-    <div class="obsidian-heading">
-      <h2 id="obsidian-title" data-label="title">Obsidian connection</h2>
-      <button type="button" id="obsidian-close" data-label="close">Close</button>
-    </div>
+  <div id="archive-holder" hidden>
+  <section class="obsidian-dialog" id="obsidian-dialog">
     <div id="obsidian-setup" hidden>
       <p data-label="setup"></p>
       <button type="button" class="primary" id="obsidian-key" data-label="key"></button>
@@ -69,7 +63,15 @@ permalink: /index.html
       </div>
       <p id="obsidian-write-feedback" role="status"></p>
     </section>
-  </dialog>
+  
+    <section class="obsidian-writeback" id="markdown-import">
+      <h3 data-label="importTitle">Import Markdown</h3>
+      <p class="obsidian-write-desc" data-label="importDesc"></p>
+      <button type="button" id="import-markdown">Import Markdown</button>
+      <input id="markdown-folder" type="file" webkitdirectory multiple hidden>
+    </section>
+  </section>
+  </div>
   <div class="shell">
     <aside id="nav"></aside>
     <main id="main"></main>

@@ -159,6 +159,8 @@ const en = {
   ready: 'Obsidian is up to date.',
   failed: 'Could not load the encrypted archive. Previously loaded records are still available.',
   writeTitle: 'Write-back to Obsidian',
+  importTitle: 'Import Markdown',
+  importDesc: 'Replace the career profile with a local Obsidian folder (profile.md plus optional experience/, projects/, philosophy/). Applications and drafts are kept.',
   writeDesc: 'Save edits from Maintain pages directly back to jonathanzhuxh/backup_obsidian. Paste a GitHub Fine-Grained Token with Contents: Read and write on backup_obsidian (stored encrypted with your Vault key).',
   writeSave: 'Connect write-back',
   writeCreateToken: 'Create Fine-Grained Token on GitHub ↗',
@@ -187,7 +189,9 @@ const zh = {
   ready: 'Obsidian 已同步。',
   failed: '无法载入加密档案。已载入的本地资料仍可使用。',
   writeTitle: '反向写回 Obsidian',
-  writeDesc: '在维护区点击保存时，直接将修改写回 jonathanzhuxh/backup_obsidian。请粘贴仅授权 backup_obsidian 的 Contents（读写）权限的 GitHub Fine-Grained Token（使用你的私人 Vault 密钥加密保存在本地）。',
+  importTitle: '导入 Markdown',
+  importDesc: '用本地 Obsidian 文件夹（profile.md，及可选的 experience/、projects/、philosophy/）替换职业资料；求职记录与草稿保留。',
+  writeDesc: '在维护区点击保存时，直接将修改写回 jonathanzhuxh/backup_obsidian。请粘贴仅授权 backup_obsidian 的 Contents（读写）权限的 GitHub Fine-Grained Token（使用你的私人 Vault 密钥加密保存；如授予 app_career_studio 的写权限，将自动在你的所有设备间共享）。',
   writeSave: '启用反向写回',
   writeCreateToken: '前往 GitHub 创建 Fine-Grained Token ↗',
   writeConnected: '✓ 已启用反向写回（backup_obsidian）',
@@ -529,18 +533,12 @@ export function createObsidianConnection(vaultKey, signal) {
     }
   });
 
-  document.getElementById('obsidian-open').addEventListener('click', () => {
-    refresh();
-    dialog.showModal();
-  });
-  document.getElementById('obsidian-close').addEventListener('click', () => dialog.close());
   document.getElementById('language').addEventListener('click', refresh);
   sync.addEventListener('click', synchronize);
   signal.addEventListener('abort', () => {
     generated = undefined;
     writeToken = '';
     delete window.careerObsidian;
-    if (dialog.open) dialog.close();
   }, { once: true });
   localStorage.removeItem('career-studio-obsidian-v1');
   refresh();
