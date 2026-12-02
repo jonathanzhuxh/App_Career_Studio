@@ -3,16 +3,41 @@ layout: null
 permalink: /index.html
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="refresh" content="0; url=https://jonathanzhuxh.github.io/private/career-studio/">
-  <link rel="canonical" href="https://jonathanzhuxh.github.io/private/career-studio/">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Career Studio · Jonathan ZHU</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="module" src="./src/entry.js?v=1"></script>
 </head>
 <body>
-  <p><a href="https://jonathanzhuxh.github.io/private/career-studio/">打开 Career Studio</a></p>
+  <p id="entry-status" class="entry-status" role="status">正在验证私人领域会话。</p>
+  <noscript><a href="/private/login/?next=career">前往私人登录</a></noscript>
+  <div id="career-app" hidden>
+  <header>
+    <div class="brand private-brand"><a class="private-home" href="/private/" aria-label="返回私人主页" title="返回私人主页">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
+          <path d="M9 21v-7h6v7"/>
+        </svg>
+      </a>
+      <span>Career <b>Studio</b></span></div>
+    <div class="row">
+      <small>LOCAL-FIRST · V0.31</small>
+      <button id="language">中文</button>
+      <button id="import-markdown">Import Markdown</button>
+      <input id="markdown-folder" type="file" webkitdirectory multiple hidden>
+    </div>
+  </header>
+  <div class="shell">
+    <aside id="nav"></aside>
+    <main id="main"></main>
+  </div>
+  </div>
 </body>
 </html>

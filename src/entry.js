@@ -1,0 +1,79 @@
+import { accessPath } from '/private/routes.js?v=5';
+import { clearSession, readSession } from '/private/session.js?v=1';
+import { verifyContentKey } from '/private/vault.js?v=4';
+import { readLocalVault, readPublishedVault } from '/private/vault-store.js?v=1';
+
+const app = document.getElementById('career-app');
+const status = document.getElementById('entry-status');
+const scripts = [
+  'markdown.js', '../templates/cv.js', 'compatibility.js', 'i18n.js',
+  'docx.js', 'prompts.js', 'app.js',
+];
+let expiryTimer;
+
+async function verify(rawKey) {
+  const local = readLocalVault();
+  if (local && await verifyContentKey(local.vault, rawKey)) return true;
+  const published = await readPublishedVault();
+  return Boolean(published && await verifyContentKey(published, rawKey));
+}
+
+function loadScript(path) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL(path, import.meta.url).href;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+
+function conceal() {
+  clearTimeout(expiryTimer);
+  app.hidden = true;
+}
+
+function lock() {
+  clearSession();
+  conceal();
+  location.replace(accessPath('career'));
+}
+
+async function start() {
+  const session = await readSession();
+  try {
+    if (!session || !await verify(session.rawKey) || session.expires <= Date.now()) {
+      lock();
+      return;
+    }
+  } catch {
+    status.textContent = '暂时无法验证私人档案，请刷新后重试。';
+    return;
+  } finally {
+    session?.rawKey.fill(0);
+  }
+
+  expiryTimer = setTimeout(lock, Math.max(0, session.expires - Date.now()));
+  try {
+    for (const script of scripts) await loadScript(script);
+    if (session.expires <= Date.now()) {
+      lock();
+      return;
+    }
+    const url = new URL(location.href);
+    if (url.searchParams.has('entry')) {
+      url.searchParams.delete('entry');
+      history.replaceState(history.state, '', url);
+    }
+    status.hidden = true;
+    app.hidden = false;
+  } catch {
+    status.textContent = '暂时无法加载 Career Studio，请刷新后重试。';
+  }
+}
+
+window.addEventListener('pagehide', conceal);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+start();
