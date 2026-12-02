@@ -181,6 +181,5 @@ header .row{gap:5px}
 }
 
 .obsidian-heading h2 { margin: 0; }
-.obsidian-dialog form { margin-top: 14px; }
 .obsidian-dialog .row { margin-top: 12px; }
 .obsidian-dialog [role="status"] { margin-bottom: 0; color: var(--muted); }
