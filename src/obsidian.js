@@ -8,7 +8,7 @@ const purpose = 'career-studio/obsidian/key-v1';
 const writeTokenKey = 'career-studio-obsidian-write-v1';
 const writeTokenPurpose = 'career-studio/obsidian/write-token-v1';
 const REPO_OWNER = 'jonathanzhuxh';
-const REPO_NAME = 'App_Obsidian_Backup';
+const REPO_NAME = 'backup_obsidian';
 const REPO_BRANCH = 'main';
 const CAREER_DIR = '3-Project/3.2 Career Studio';
 
@@ -149,7 +149,7 @@ async function openArchive(vaultKey, config, archive) {
 
 const en = {
   title: 'Obsidian sync',
-  setup: 'Download the encryption configuration, upload it to the Career Studio repository, then run the sync workflow in App_Obsidian_Backup.',
+  setup: 'Download the encryption configuration, upload it to the Career Studio repository, then run the sync workflow in backup_obsidian.',
   key: 'Download encryption configuration',
   upload: 'Upload to Career Studio',
   workflow: 'Open sync workflow',
@@ -161,22 +161,22 @@ const en = {
   ready: 'Obsidian is up to date.',
   failed: 'Could not load the encrypted archive. Previously loaded records are still available.',
   writeTitle: 'Write-back to Obsidian',
-  writeDesc: 'Save edits from Maintain pages directly back to jonathanzhuxh/App_Obsidian_Backup. Paste a GitHub Fine-Grained Token with Contents: Read and write on App_Obsidian_Backup (stored encrypted with your Vault key).',
+  writeDesc: 'Save edits from Maintain pages directly back to jonathanzhuxh/backup_obsidian. Paste a GitHub Fine-Grained Token with Contents: Read and write on backup_obsidian (stored encrypted with your Vault key).',
   writeSave: 'Connect write-back',
   writeCreateToken: 'Create Fine-Grained Token on GitHub ↗',
-  writeConnected: '✓ Write-back enabled (App_Obsidian_Backup)',
+  writeConnected: '✓ Write-back enabled (backup_obsidian)',
   writeClear: 'Disconnect',
   writeChecking: 'Verifying token…',
-  writeSaved: 'Write-back enabled. Clicking Save in Maintain will commit directly to App_Obsidian_Backup.',
+  writeSaved: 'Write-back enabled. Clicking Save in Maintain will commit directly to backup_obsidian.',
   writeCleared: 'Write-back disconnected. Edits will only be saved in this browser.',
   writeEmpty: 'Enter a GitHub Fine-Grained Token first.',
   writeUnauthorized: 'Token was rejected (401). Check that it is valid and not expired.',
-  writeForbidden: 'Token does not have Contents: Read and write permission on App_Obsidian_Backup.',
+  writeForbidden: 'Token does not have Contents: Read and write permission on backup_obsidian.',
   writeError: 'Could not verify token. Check your network and permissions.',
 };
 const zh = {
   title: 'Obsidian 同步',
-  setup: '下载加密配置，将它上传到 Career Studio 仓库，然后到 App_Obsidian_Backup 运行同步工作流。',
+  setup: '下载加密配置，将它上传到 Career Studio 仓库，然后到 backup_obsidian 运行同步工作流。',
   key: '下载加密配置',
   upload: '上传到 Career Studio',
   workflow: '打开同步工作流',
@@ -188,17 +188,17 @@ const zh = {
   ready: 'Obsidian 已同步。',
   failed: '无法载入加密档案。已载入的本地资料仍可使用。',
   writeTitle: '反向写回 Obsidian',
-  writeDesc: '在维护区点击保存时，直接将修改写回 jonathanzhuxh/App_Obsidian_Backup。请粘贴仅授权 App_Obsidian_Backup 的 Contents（读写）权限的 GitHub Fine-Grained Token（使用你的私人 Vault 密钥加密保存在本地）。',
+  writeDesc: '在维护区点击保存时，直接将修改写回 jonathanzhuxh/backup_obsidian。请粘贴仅授权 backup_obsidian 的 Contents（读写）权限的 GitHub Fine-Grained Token（使用你的私人 Vault 密钥加密保存在本地）。',
   writeSave: '启用反向写回',
   writeCreateToken: '前往 GitHub 创建 Fine-Grained Token ↗',
-  writeConnected: '✓ 已启用反向写回（App_Obsidian_Backup）',
+  writeConnected: '✓ 已启用反向写回（backup_obsidian）',
   writeClear: '断开写回',
   writeChecking: '正在验证令牌…',
-  writeSaved: '反向写回已启用。今后在维护区点击保存会直接提交到 App_Obsidian_Backup。',
+  writeSaved: '反向写回已启用。今后在维护区点击保存会直接提交到 backup_obsidian。',
   writeCleared: '已断开反向写回，后续修改仅保存在当前浏览器。',
   writeEmpty: '请先输入 GitHub Fine-Grained Token。',
   writeUnauthorized: '令牌无效或已过期（401），请检查后重试。',
-  writeForbidden: '令牌缺少 App_Obsidian_Backup 的 Contents 读写权限。',
+  writeForbidden: '令牌缺少 backup_obsidian 的 Contents 读写权限。',
   writeError: '无法验证令牌，请检查网络或令牌权限。',
 };
 
