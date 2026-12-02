@@ -224,6 +224,7 @@ const CareerMarkdown = (() => {
       const tagsZh = meta.keywords_zh ?? meta.tags_zh ?? '';
       const record = {
         id,
+        sourceFile: file,
         company: meta.company || '',
         department: meta.department || '',
         role: meta.role || '',
@@ -249,6 +250,7 @@ const CareerMarkdown = (() => {
       const tagsZh = meta.keywords_zh ?? meta.tags_zh ?? '';
       const record = {
         id,
+        sourceFile: file,
         name: meta.name || '',
         company: meta.company || '',
         facts: factsBi.en,
@@ -269,6 +271,7 @@ const CareerMarkdown = (() => {
       const aBi = parseBilingualParagraphs(sections['Application']);
       const record = {
         id,
+        sourceFile: file,
         name: meta.name || '',
         principle: pBi.en,
         application: aBi.en,
@@ -289,6 +292,199 @@ const CareerMarkdown = (() => {
       translations
     };
   }
+
+  function yamlStr(value) {
+    return JSON.stringify(String(value ?? '').replace(/\r?\n/g, ' ').trim());
+  }
+
+  function yamlList(values) {
+    return JSON.stringify((Array.isArray(values) ? values : []).map(v => String(v ?? '').trim()).filter(Boolean));
+  }
+
+  function resolveTranslation(translations, key, prop, currentEn, mode = 'single') {
+    const entry = translations?.[key]?.[prop];
+    if (!entry || !entry.zh) return '';
+    const enText = String(currentEn ?? '');
+    if (entry.en === enText) return String(entry.zh);
+    if (mode === 'list') {
+      const oldEn = String(entry.en ?? '').split(/\r?\n/).map(s => s.trim());
+      const oldZh = String(entry.zh ?? '').split(/\r?\n/).map(s => s.trim());
+      const map = new Map();
+      for (let i = 0; i < oldEn.length; i++) {
+        if (!oldEn[i]) continue;
+        if (!map.has(oldEn[i])) map.set(oldEn[i], []);
+        map.get(oldEn[i]).push(oldZh[i] || '');
+      }
+      return enText.split(/\r?\n/).map(line => {
+        const queue = map.get(line.trim());
+        return queue && queue.length ? queue.shift() : '';
+      }).join('\n');
+    }
+    if (mode === 'paragraphs') {
+      const oldEn = String(entry.en ?? '').split(/\r?\n\s*\r?\n/).map(s => s.trim()).filter(Boolean);
+      const oldZh = String(entry.zh ?? '').split(/\r?\n\s*\r?\n/).map(s => s.trim());
+      const map = new Map();
+      for (let i = 0; i < oldEn.length; i++) {
+        if (!map.has(oldEn[i])) map.set(oldEn[i], []);
+        map.get(oldEn[i]).push(oldZh[i] || '');
+      }
+      return enText.split(/\r?\n\s*\r?\n/).map(p => p.trim()).filter(Boolean).map(p => {
+        const queue = map.get(p);
+        return queue && queue.length ? queue.shift() : '';
+      }).join('\n\n');
+    }
+    return '';
+  }
+
+  function formatBilingualParagraphs(en, zh) {
+    const enParas = String(en ?? '').split(/\r?\n\s*\r?\n/).map(p => p.trim().replace(/\r?\n/g, ' ')).filter(Boolean);
+    const zhParas = String(zh ?? '').split(/\r?\n\s*\r?\n/).map(p => p.trim().replace(/\r?\n/g, ' '));
+    return enParas.map((para, idx) => {
+      const zhPara = zhParas[idx] || '';
+      return zhPara ? `${para}\n> ${zhPara}` : para;
+    }).join('\n\n');
+  }
+
+  function formatBilingualList(en, zh) {
+    const rawEn = String(en ?? '').split(/\r?\n/);
+    const rawZh = String(zh ?? '').split(/\r?\n/);
+    const items = [];
+    for (let i = 0; i < rawEn.length; i++) {
+      const line = rawEn[i].trim();
+      if (!line) continue;
+      const zhLine = (rawZh[i] || '').trim();
+      items.push(zhLine ? `- ${line}\n  > ${zhLine}` : `- ${line}`);
+    }
+    return items.join('\n\n');
+  }
+
+  function serializeProfile(profile, translations) {
+    const p = profile || {};
+    const t = (prop, mode) => resolveTranslation(translations, 'profile', prop, p[prop], mode);
+    const nameZh = t('name');
+    const fm = [
+      '---',
+      `name: ${yamlStr(p.name)}`,
+      `name_zh: ${yamlStr(nameZh)}`,
+      `location: ${yamlStr(p.location)}`,
+      `location_zh: ${yamlStr(t('location'))}`,
+      `email: ${yamlStr(p.email)}`,
+      `phone: ${yamlStr(p.phone)}`,
+      `homepage: ${yamlStr(p.homepage)}`,
+      `contactOther: ${yamlStr(p.contactOther)}`,
+      `school: ${yamlStr(p.school)}`,
+      `school_zh: ${yamlStr(t('school'))}`,
+      `faculty: ${yamlStr(p.faculty)}`,
+      `faculty_zh: ${yamlStr(t('faculty'))}`,
+      `degree: ${yamlStr(p.degree)}`,
+      `degree_zh: ${yamlStr(t('degree'))}`,
+      `educationStart: ${yamlStr(p.educationStart)}`,
+      `educationEnd: ${yamlStr(p.educationEnd)}`,
+      `educationOther: ${yamlStr(p.educationOther)}`,
+      `skills: ${yamlStr(p.skills)}`,
+      `skills_zh: ${yamlStr(t('skills'))}`,
+      `certifications: ${yamlStr(p.certifications)}`,
+      `certifications_zh: ${yamlStr(t('certifications'))}`,
+      `languages: ${yamlStr(p.languages)}`,
+      `languages_zh: ${yamlStr(t('languages'))}`,
+      '---'
+    ].join('\n');
+
+    const heading = `# ${(p.name || 'Profile').trim()}${nameZh ? ` (${nameZh})` : ''}`;
+    const sections = [
+      ['Short Summary', formatBilingualParagraphs(p.summary, t('summary', 'paragraphs'))],
+      ['Extended Professional Profile', formatBilingualParagraphs(p.extendedSummary, t('extendedSummary', 'paragraphs'))],
+      ['Open Directions & Target Roles', formatBilingualParagraphs(p.targetDirections, t('targetDirections', 'paragraphs'))],
+      ['Cross-Industry Narrative & Terminology Translation', formatBilingualParagraphs(p.crossIndustryNarrative, t('crossIndustryNarrative', 'paragraphs'))],
+      ['Boundaries & Deal-Breakers', formatBilingualParagraphs(p.careerBoundaries, t('careerBoundaries', 'paragraphs'))]
+    ];
+    const body = sections.map(([title, content]) => content ? `## ${title}\n\n${content}` : `## ${title}`).join('\n\n');
+    return `${fm}\n\n${heading}\n\n${body}\n`;
+  }
+
+  function serializeExperience(record, translations) {
+    const e = record || {};
+    const t = (prop, mode) => resolveTranslation(translations, e.id, prop, e[prop], mode);
+    const fm = [
+      '---',
+      `id: ${yamlStr(e.id)}`,
+      `company: ${yamlStr(e.company)}`,
+      `company_zh: ${yamlStr(t('company'))}`,
+      `department: ${yamlStr(e.department)}`,
+      `department_zh: ${yamlStr(t('department'))}`,
+      `role: ${yamlStr(e.role)}`,
+      `role_zh: ${yamlStr(t('role'))}`,
+      `dates: ${yamlStr(e.dates)}`,
+      `keywords: ${yamlStr(e.tags)}`,
+      `keywords_zh: ${yamlStr(t('tags'))}`,
+      `projects: ${yamlList(e.projectIds)}`,
+      `source: ${yamlStr(e.source)}`,
+      '---'
+    ].join('\n');
+    const deptRole = [e.department, e.role].map(s => String(s || '').trim()).filter(Boolean).join(' | ');
+    const heading = `# ${(e.company || e.id || 'Experience').trim()}${deptRole ? ` — ${deptRole}` : ''}`;
+    const facts = formatBilingualList(e.facts, t('facts', 'list'));
+    return `${fm}\n\n${heading}\n\n## Facts${facts ? `\n\n${facts}` : ''}\n`;
+  }
+
+  function serializeProject(record, translations) {
+    const p = record || {};
+    const t = (prop, mode) => resolveTranslation(translations, p.id, prop, p[prop], mode);
+    const fm = [
+      '---',
+      `id: ${yamlStr(p.id)}`,
+      `name: ${yamlStr(p.name)}`,
+      `name_zh: ${yamlStr(t('name'))}`,
+      `company: ${yamlStr(p.company)}`,
+      `company_zh: ${yamlStr(t('company'))}`,
+      `keywords: ${yamlStr(p.tags)}`,
+      `keywords_zh: ${yamlStr(t('tags'))}`,
+      `source: ${yamlStr(p.source)}`,
+      '---'
+    ].join('\n');
+    const heading = `# ${(p.name || p.id || 'Project').trim()}`;
+    const facts = formatBilingualList(p.facts, t('facts', 'list'));
+    return `${fm}\n\n${heading}\n\n## Facts${facts ? `\n\n${facts}` : ''}\n`;
+  }
+
+  function serializePhilosophy(record, translations) {
+    const p = record || {};
+    const t = (prop, mode) => resolveTranslation(translations, p.id, prop, p[prop], mode);
+    const fm = [
+      '---',
+      `id: ${yamlStr(p.id)}`,
+      `name: ${yamlStr(p.name)}`,
+      `name_zh: ${yamlStr(t('name'))}`,
+      `source: ${yamlStr(p.source)}`,
+      '---'
+    ].join('\n');
+    const heading = `# ${(p.name || p.id || 'Principle').trim()}`;
+    const principle = formatBilingualParagraphs(p.principle, t('principle', 'paragraphs'));
+    const application = formatBilingualParagraphs(p.application, t('application', 'paragraphs'));
+    return `${fm}\n\n${heading}\n\n## Principle${principle ? `\n\n${principle}` : ''}\n\n## Application${application ? `\n\n${application}` : ''}\n`;
+  }
+
+  function slugifyFileName(text, fallbackId = '') {
+    const base = String(text ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40);
+    if (base) return base;
+    const fb = String(fallbackId ?? '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 16);
+    return fb || 'record';
+  }
   
-  return { importFolder };
+  return {
+    importFolder,
+    serializeProfile,
+    serializeExperience,
+    serializeProject,
+    serializePhilosophy,
+    slugifyFileName
+  };
 })();

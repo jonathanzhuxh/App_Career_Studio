@@ -9,11 +9,11 @@ permalink: /index.html
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
   <title>Career Studio · Jonathan ZHU</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="assets/styles.css?v=3">
-  <script type="module" src="./src/entry.js?v=3"></script>
+  <link rel="stylesheet" href="assets/styles.css?v=4">
+  <script type="module" src="./src/entry.js?v=4"></script>
 </head>
 <body>
   <p id="entry-status" class="entry-status" role="status">正在验证私人领域会话。</p>
@@ -44,13 +44,31 @@ permalink: /index.html
     <div id="obsidian-setup" hidden>
       <p data-label="setup"></p>
       <button type="button" class="primary" id="obsidian-key" data-label="key"></button>
-      <p><a href="https://github.com/jonathanzhuxh/app_career_studio/upload/main" target="_blank" rel="noopener noreferrer" data-label="upload"></a></p>
+      <p><a href="https://github.com/jonathanzhuxh/App_Career_Studio/upload/main" target="_blank" rel="noopener noreferrer" data-label="upload"></a></p>
     </div>
     <div class="row">
       <button type="button" id="obsidian-sync" data-label="sync"></button>
-      <a href="https://github.com/jonathanzhuxh/backup_obsidian/actions/workflows/sync-career-studio.yml" target="_blank" rel="noopener noreferrer" data-label="workflow"></a>
+      <a href="https://github.com/jonathanzhuxh/App_Obsidian_Backup/actions/workflows/sync-career-studio.yml" target="_blank" rel="noopener noreferrer" data-label="workflow"></a>
     </div>
     <p id="obsidian-feedback" role="status"></p>
+    <section class="obsidian-writeback" id="obsidian-writeback">
+      <h3 data-label="writeTitle">Write-back to Obsidian</h3>
+      <p class="obsidian-write-desc" data-label="writeDesc"></p>
+      <div id="obsidian-write-form">
+        <div class="obsidian-token-row">
+          <input type="password" id="obsidian-token" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+          <button type="button" class="primary" id="obsidian-token-save" data-label="writeSave"></button>
+        </div>
+        <p class="obsidian-write-help"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" data-label="writeCreateToken"></a></p>
+      </div>
+      <div id="obsidian-write-connected" hidden>
+        <div class="row">
+          <span class="obsidian-badge" data-label="writeConnected"></span>
+          <button type="button" id="obsidian-token-clear" data-label="writeClear"></button>
+        </div>
+      </div>
+      <p id="obsidian-write-feedback" role="status"></p>
+    </section>
   </dialog>
   <div class="shell">
     <aside id="nav"></aside>

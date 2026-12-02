@@ -5,6 +5,12 @@ const decoder = new TextDecoder();
 const keyFile = new URL('../obsidian-key.json', import.meta.url);
 const archiveFile = new URL('../obsidian-data.enc.json', import.meta.url);
 const purpose = 'career-studio/obsidian/key-v1';
+const writeTokenKey = 'career-studio-obsidian-write-v1';
+const writeTokenPurpose = 'career-studio/obsidian/write-token-v1';
+const REPO_OWNER = 'jonathanzhuxh';
+const REPO_NAME = 'App_Obsidian_Backup';
+const REPO_BRANCH = 'main';
+const CAREER_DIR = '3-Project/3.2 Career Studio';
 
 export async function deriveObsidianKey(rawKey) {
   const source = await crypto.subtle.importKey('raw', rawKey, 'HKDF', false, ['deriveKey']);
@@ -14,8 +20,86 @@ export async function deriveObsidianKey(rawKey) {
   }, source, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
-function keyBox(iv) {
-  return { name: 'AES-GCM', iv, additionalData: encoder.encode(purpose) };
+function keyBox(iv, aad = purpose) {
+  return { name: 'AES-GCM', iv, additionalData: encoder.encode(aad) };
+}
+
+function utf8ToBase64(text) {
+  const bytes = encoder.encode(text);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function encodeRepoPath(relPath) {
+  return relPath.split('/').map(encodeURIComponent).join('/');
+}
+
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function encryptWriteToken(vaultKey, token) {
+  const raw = encoder.encode(token);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  try {
+    const encrypted = await crypto.subtle.encrypt(keyBox(iv, writeTokenPurpose), vaultKey, raw);
+    return { version: 1, iv: encode(iv), ciphertext: encode(new Uint8Array(encrypted)) };
+  } finally {
+    raw.fill(0);
+  }
+}
+
+async function decryptWriteToken(vaultKey, box) {
+  if (!box || box.version !== 1 || typeof box.iv !== 'string' || typeof box.ciphertext !== 'string') return '';
+  const plaintext = new Uint8Array(await crypto.subtle.decrypt(
+    keyBox(decode(box.iv), writeTokenPurpose), vaultKey, decode(box.ciphertext)
+  ));
+  try {
+    return decoder.decode(plaintext);
+  } finally {
+    plaintext.fill(0);
+  }
+}
+
+async function githubRequest(method, apiPath, body, token, requestSignal) {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token}`,
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const response = await fetch(`https://api.github.com${apiPath}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+    signal: requestSignal,
+  });
+  let data = null;
+  const text = await response.text();
+  if (text) {
+    try { data = JSON.parse(text); } catch { data = { message: text }; }
+  }
+  return { ok: response.ok, status: response.status, data };
+}
+
+async function verifyWriteToken(token, requestSignal) {
+  const repoRes = await githubRequest('GET', `/repos/${REPO_OWNER}/${REPO_NAME}`, undefined, token, requestSignal);
+  if (!repoRes.ok) {
+    throw new Error(repoRes.status === 401 ? '401' : repoRes.status === 403 ? '403' : (repoRes.data?.message || `HTTP ${repoRes.status}`));
+  }
+  if (repoRes.data?.permissions && repoRes.data.permissions.push === false) {
+    throw new Error('readonly');
+  }
+  const profilePath = encodeRepoPath(`${CAREER_DIR}/profile.md`);
+  const fileRes = await githubRequest('GET', `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${profilePath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, token, requestSignal);
+  if (!fileRes.ok && fileRes.status !== 404) {
+    throw new Error(fileRes.data?.message || `HTTP ${fileRes.status}`);
+  }
 }
 
 async function makeConfig(vaultKey) {
@@ -65,7 +149,7 @@ async function openArchive(vaultKey, config, archive) {
 
 const en = {
   title: 'Obsidian sync',
-  setup: 'Download the encryption configuration, upload it to the Career Studio repository, then run the sync workflow in backup_obsidian.',
+  setup: 'Download the encryption configuration, upload it to the Career Studio repository, then run the sync workflow in App_Obsidian_Backup.',
   key: 'Download encryption configuration',
   upload: 'Upload to Career Studio',
   workflow: 'Open sync workflow',
@@ -76,10 +160,23 @@ const en = {
   syncing: 'Checking for Obsidian updates…',
   ready: 'Obsidian is up to date.',
   failed: 'Could not load the encrypted archive. Previously loaded records are still available.',
+  writeTitle: 'Write-back to Obsidian',
+  writeDesc: 'Save edits from Maintain pages directly back to jonathanzhuxh/App_Obsidian_Backup. Paste a GitHub Fine-Grained Token with Contents: Read and write on App_Obsidian_Backup (stored encrypted with your Vault key).',
+  writeSave: 'Connect write-back',
+  writeCreateToken: 'Create Fine-Grained Token on GitHub ↗',
+  writeConnected: '✓ Write-back enabled (App_Obsidian_Backup)',
+  writeClear: 'Disconnect',
+  writeChecking: 'Verifying token…',
+  writeSaved: 'Write-back enabled. Clicking Save in Maintain will commit directly to App_Obsidian_Backup.',
+  writeCleared: 'Write-back disconnected. Edits will only be saved in this browser.',
+  writeEmpty: 'Enter a GitHub Fine-Grained Token first.',
+  writeUnauthorized: 'Token was rejected (401). Check that it is valid and not expired.',
+  writeForbidden: 'Token does not have Contents: Read and write permission on App_Obsidian_Backup.',
+  writeError: 'Could not verify token. Check your network and permissions.',
 };
 const zh = {
   title: 'Obsidian 同步',
-  setup: '下载加密配置，将它上传到 Career Studio 仓库，然后到 backup_obsidian 运行同步工作流。',
+  setup: '下载加密配置，将它上传到 Career Studio 仓库，然后到 App_Obsidian_Backup 运行同步工作流。',
   key: '下载加密配置',
   upload: '上传到 Career Studio',
   workflow: '打开同步工作流',
@@ -90,6 +187,19 @@ const zh = {
   syncing: '正在检查 Obsidian 更新…',
   ready: 'Obsidian 已同步。',
   failed: '无法载入加密档案。已载入的本地资料仍可使用。',
+  writeTitle: '反向写回 Obsidian',
+  writeDesc: '在维护区点击保存时，直接将修改写回 jonathanzhuxh/App_Obsidian_Backup。请粘贴仅授权 App_Obsidian_Backup 的 Contents（读写）权限的 GitHub Fine-Grained Token（使用你的私人 Vault 密钥加密保存在本地）。',
+  writeSave: '启用反向写回',
+  writeCreateToken: '前往 GitHub 创建 Fine-Grained Token ↗',
+  writeConnected: '✓ 已启用反向写回（App_Obsidian_Backup）',
+  writeClear: '断开写回',
+  writeChecking: '正在验证令牌…',
+  writeSaved: '反向写回已启用。今后在维护区点击保存会直接提交到 App_Obsidian_Backup。',
+  writeCleared: '已断开反向写回，后续修改仅保存在当前浏览器。',
+  writeEmpty: '请先输入 GitHub Fine-Grained Token。',
+  writeUnauthorized: '令牌无效或已过期（401），请检查后重试。',
+  writeForbidden: '令牌缺少 App_Obsidian_Backup 的 Contents 读写权限。',
+  writeError: '无法验证令牌，请检查网络或令牌权限。',
 };
 
 export function createObsidianConnection(vaultKey, signal) {
@@ -99,9 +209,19 @@ export function createObsidianConnection(vaultKey, signal) {
   const setup = document.getElementById('obsidian-setup');
   const download = document.getElementById('obsidian-key');
   const sync = document.getElementById('obsidian-sync');
+  const tokenInput = document.getElementById('obsidian-token');
+  const tokenSave = document.getElementById('obsidian-token-save');
+  const tokenClear = document.getElementById('obsidian-token-clear');
+  const writeForm = document.getElementById('obsidian-write-form');
+  const writeConnected = document.getElementById('obsidian-write-connected');
+  const writeFeedback = document.getElementById('obsidian-write-feedback');
   let message = 'syncing';
+  let writeMessage = '';
   let busy = false;
+  let writeBusy = false;
+  let writeToken = '';
   let generated;
+  let writeQueue = Promise.resolve();
   const words = () => document.documentElement.lang === 'zh-CN' ? zh : en;
 
   function refresh() {
@@ -112,6 +232,25 @@ export function createObsidianConnection(vaultKey, signal) {
     notice.hidden = message === 'ready';
     setup.hidden = message !== 'missing';
     download.disabled = sync.disabled = busy;
+    if (writeForm && writeConnected) {
+      writeForm.hidden = Boolean(writeToken);
+      writeConnected.hidden = !writeToken;
+    }
+    if (tokenSave) tokenSave.disabled = writeBusy;
+    if (tokenClear) tokenClear.disabled = writeBusy;
+    if (writeFeedback) writeFeedback.textContent = writeMessage ? (labels[writeMessage] || writeMessage) : '';
+  }
+
+  async function loadStoredWriteToken() {
+    const raw = localStorage.getItem(writeTokenKey);
+    if (!raw) return;
+    try {
+      const box = JSON.parse(raw);
+      const token = await decryptWriteToken(vaultKey, box);
+      if (!signal.aborted && token) writeToken = token;
+    } catch {
+      localStorage.removeItem(writeTokenKey);
+    }
   }
 
   async function get(url, requestSignal) {
@@ -131,6 +270,8 @@ export function createObsidianConnection(vaultKey, signal) {
     signal.addEventListener('abort', abort, { once: true });
     const timer = setTimeout(abort, 12000);
     try {
+      await loadStoredWriteToken();
+      if (signal.aborted) return;
       const config = await get(keyFile, request.signal);
       if (signal.aborted) return;
       if (!config) {
@@ -157,6 +298,178 @@ export function createObsidianConnection(vaultKey, signal) {
       busy = false;
       if (!signal.aborted) refresh();
     }
+  }
+
+  async function resolveRecordFile(section, record, createIfMissing, requestSignal) {
+    if (record.sourceFile && /^[^/_][^/]*\.md$/i.test(record.sourceFile)) {
+      return record.sourceFile;
+    }
+    const dirPath = encodeRepoPath(`${CAREER_DIR}/${section}`);
+    const listRes = await githubRequest(
+      'GET',
+      `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${dirPath}?ref=${encodeURIComponent(REPO_BRANCH)}`,
+      undefined,
+      writeToken,
+      requestSignal
+    );
+    const entries = (listRes.ok && Array.isArray(listRes.data))
+      ? listRes.data.filter(item => item.type === 'file' && /\.md$/i.test(item.name))
+      : [];
+    const idRe = new RegExp(`^(?:\\d+-)?${escapeRegExp(record.id)}\\.md$`, 'i');
+    const matched = entries.find(item => idRe.test(item.name));
+    if (matched) return matched.name;
+    if (!createIfMissing) return '';
+    let maxNum = 0;
+    for (const item of entries) {
+      const m = item.name.match(/^(\d+)-/);
+      if (m) maxNum = Math.max(maxNum, Number(m[1]));
+    }
+    const prefix = String(maxNum + 1).padStart(2, '0');
+    const slug = CareerMarkdown.slugifyFileName(record.name || record.company || record.id, record.id);
+    return `${prefix}-${slug}.md`;
+  }
+
+  async function putRepoFile(relPath, content, commitMessage, requestSignal) {
+    const apiPath = `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeRepoPath(`${CAREER_DIR}/${relPath}`)}`;
+    const existing = await githubRequest('GET', `${apiPath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, writeToken, requestSignal);
+    let sha;
+    if (existing.ok && existing.data?.sha) {
+      sha = existing.data.sha;
+    } else if (existing.status !== 404) {
+      throw new Error(existing.data?.message || `HTTP ${existing.status}`);
+    }
+    const putRes = await githubRequest('PUT', apiPath, {
+      message: commitMessage,
+      content: utf8ToBase64(content),
+      branch: REPO_BRANCH,
+      ...(sha ? { sha } : {}),
+    }, writeToken, requestSignal);
+    if (!putRes.ok) {
+      throw new Error(putRes.data?.message || `HTTP ${putRes.status}`);
+    }
+    return putRes.data;
+  }
+
+  async function deleteRepoFile(relPath, commitMessage, requestSignal) {
+    const apiPath = `/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeRepoPath(`${CAREER_DIR}/${relPath}`)}`;
+    const existing = await githubRequest('GET', `${apiPath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, writeToken, requestSignal);
+    if (existing.status === 404) return { skipped: true };
+    if (!existing.ok || !existing.data?.sha) {
+      throw new Error(existing.data?.message || `HTTP ${existing.status}`);
+    }
+    const delRes = await githubRequest('DELETE', apiPath, {
+      message: commitMessage,
+      sha: existing.data.sha,
+      branch: REPO_BRANCH,
+    }, writeToken, requestSignal);
+    if (!delRes.ok) {
+      throw new Error(delRes.data?.message || `HTTP ${delRes.status}`);
+    }
+    return delRes.data;
+  }
+
+  async function runSyncOps(ops) {
+    if (!writeToken) throw new Error('Write-back token is not configured.');
+    const request = new AbortController();
+    const abort = () => request.abort();
+    signal.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(abort, 30000);
+    const assigned = [];
+    try {
+      for (const op of ops) {
+        if (signal.aborted) throw new Error('Session closed');
+        if (op.section === 'profile') {
+          const md = CareerMarkdown.serializeProfile(op.record, op.translations);
+          await putRepoFile('profile.md', md, 'chore(career-studio): update profile.md', request.signal);
+          continue;
+        }
+        const fileName = await resolveRecordFile(op.section, op.record, op.op === 'put', request.signal);
+        if (!fileName) continue;
+        const relPath = `${op.section}/${fileName}`;
+        if (op.op === 'delete') {
+          await deleteRepoFile(relPath, `chore(career-studio): remove ${relPath}`, request.signal);
+        } else {
+          const serializer = op.section === 'experience'
+            ? CareerMarkdown.serializeExperience
+            : op.section === 'projects'
+              ? CareerMarkdown.serializeProject
+              : CareerMarkdown.serializePhilosophy;
+          const md = serializer(op.record, op.translations);
+          await putRepoFile(relPath, md, `chore(career-studio): update ${relPath}`, request.signal);
+          if (op.record.sourceFile !== fileName) {
+            assigned.push({ section: op.section, id: op.record.id, sourceFile: fileName });
+          }
+        }
+      }
+      return { assigned };
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+    }
+  }
+
+  function syncRecords(ops) {
+    const task = writeQueue.then(() => runSyncOps(ops));
+    writeQueue = task.catch(() => {});
+    return task;
+  }
+
+  window.careerObsidian = {
+    canWrite: () => Boolean(writeToken && !signal.aborted),
+    openSettings: () => {
+      refresh();
+      dialog.showModal();
+    },
+    syncRecords,
+  };
+
+  if (tokenSave) {
+    tokenSave.addEventListener('click', async () => {
+      if (writeBusy || signal.aborted) return;
+      const candidate = (tokenInput?.value || '').trim();
+      if (!candidate) {
+        writeMessage = 'writeEmpty';
+        refresh();
+        return;
+      }
+      writeBusy = true;
+      writeMessage = 'writeChecking';
+      refresh();
+      const request = new AbortController();
+      const abort = () => request.abort();
+      signal.addEventListener('abort', abort, { once: true });
+      const timer = setTimeout(abort, 12000);
+      try {
+        await verifyWriteToken(candidate, request.signal);
+        if (signal.aborted) return;
+        const box = await encryptWriteToken(vaultKey, candidate);
+        if (signal.aborted) return;
+        localStorage.setItem(writeTokenKey, JSON.stringify(box));
+        writeToken = candidate;
+        if (tokenInput) tokenInput.value = '';
+        writeMessage = 'writeSaved';
+      } catch (err) {
+        if (err?.message === '401') writeMessage = 'writeUnauthorized';
+        else if (err?.message === '403' || err?.message === 'readonly') writeMessage = 'writeForbidden';
+        else writeMessage = 'writeError';
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', abort);
+        writeBusy = false;
+        if (!signal.aborted) refresh();
+      }
+    });
+  }
+
+  if (tokenClear) {
+    tokenClear.addEventListener('click', () => {
+      if (writeBusy || signal.aborted) return;
+      localStorage.removeItem(writeTokenKey);
+      writeToken = '';
+      if (tokenInput) tokenInput.value = '';
+      writeMessage = 'writeCleared';
+      refresh();
+    });
   }
 
   download.addEventListener('click', async () => {
@@ -190,6 +503,8 @@ export function createObsidianConnection(vaultKey, signal) {
   sync.addEventListener('click', synchronize);
   signal.addEventListener('abort', () => {
     generated = undefined;
+    writeToken = '';
+    delete window.careerObsidian;
     if (dialog.open) dialog.close();
   }, { once: true });
   localStorage.removeItem('career-studio-obsidian-v1');

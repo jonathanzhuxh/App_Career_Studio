@@ -183,3 +183,31 @@ header .row{gap:5px}
 .obsidian-heading h2 { margin: 0; }
 .obsidian-dialog .row { margin-top: 12px; }
 .obsidian-dialog [role="status"] { margin-bottom: 0; color: var(--muted); }
+
+.obsidian-writeback {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.obsidian-writeback h3 { margin: 0 0 8px; font-size: 1rem; }
+.obsidian-write-desc { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.obsidian-token-row { display: flex; gap: 8px; align-items: center; }
+.obsidian-token-row input { flex: 1; min-width: 0; }
+.obsidian-write-help { margin: 8px 0 0; font-size: .85rem; }
+.obsidian-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: .85rem;
+  font-weight: 500;
+}
+
+.save-toast.is-syncing { border-color: #bfdbfe; color: #1d4ed8; }
+.save-toast.is-syncing .save-toast-icon { background: #dbeafe; }
+.save-toast.is-warn { border-color: #fde68a; color: #92400e; }
+.save-toast.is-warn .save-toast-icon { background: #fef3c7; }
+.save-toast.is-error { border-color: #fecaca; color: #991b1b; }
+.save-toast.is-error .save-toast-icon { background: #fee2e2; }
