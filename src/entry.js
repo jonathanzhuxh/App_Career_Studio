@@ -6,6 +6,8 @@ import { readLocalVault, readPublishedVault } from '/private/vault-store.js?v=1'
 
 const app = document.getElementById('career-app');
 const status = document.getElementById('entry-status');
+const error = document.getElementById('entry-error');
+const lockButton = document.getElementById('career-lock');
 const scripts = [
   'markdown.js?v=2', '../templates/cv.js', 'compatibility.js', 'i18n.js',
   'docx.js', 'prompts.js', 'app.js?v=4',
@@ -42,17 +44,24 @@ function lock() {
   location.replace(accessPath('career'));
 }
 
+function showError(message) {
+  status.hidden = true;
+  error.textContent = message;
+  error.hidden = false;
+}
+
 async function start() {
-  const session = await readSession();
+  let session;
   let obsidianKey;
   try {
+    session = await readSession();
     if (!session || !await verify(session.rawKey) || session.expires <= Date.now()) {
       lock();
       return;
     }
     obsidianKey = await deriveObsidianKey(session.rawKey);
   } catch {
-    status.textContent = '暂时无法验证私人档案，请刷新后重试。';
+    showError('暂时无法验证私人档案，请刷新后重试。');
     return;
   } finally {
     session?.rawKey.fill(0);
@@ -73,10 +82,11 @@ async function start() {
       url.searchParams.delete('entry');
       history.replaceState(history.state, '', url);
     }
+    lockButton.addEventListener('click', lock);
     status.hidden = true;
     app.hidden = false;
   } catch {
-    status.textContent = '暂时无法加载 Career Studio，请刷新后重试。';
+    if (!lifecycle.signal.aborted) showError('暂时无法加载 Career Studio，请刷新后重试。');
   }
 }
 

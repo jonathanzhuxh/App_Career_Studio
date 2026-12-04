@@ -11,25 +11,29 @@ permalink: /index.html
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
   <title>Career Studio · Jonathan ZHU</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="assets/styles.css?v=6">
-  <script type="module" src="./src/entry.js?v=6"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="assets/styles.css?v=7">
+  <link rel="stylesheet" href="/private/project-shell.css?v=1">
+  <script type="module" src="./src/entry.js?v=7"></script>
+  <noscript><style>#entry-status { display: none; }</style></noscript>
 </head>
-<body>
-  <p id="entry-status" class="entry-status" role="status">加载中</p>
-  <noscript><a href="/private/login/?next=career">前往私人登录</a></noscript>
+<body class="private-project">
+  <p id="entry-status" class="project-shell-loading" role="status">加载中</p>
+  <p id="entry-error" class="entry-status" role="alert" hidden></p>
+  <noscript><p class="entry-status"><a href="/private/login/?next=career">前往私人登录</a></p></noscript>
   <div id="career-app" hidden>
-  <header>
-    <div class="brand private-brand"><a class="private-home" href="/private/" aria-label="返回私人主页" title="返回私人主页">
+  <header class="project-shell-bar">
+    <div class="project-shell-identity"><a class="project-shell-action project-shell-home" href="/private/" aria-label="返回私人主页" title="返回私人主页">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
           <path d="M9 21v-7h6v7"/>
         </svg>
       </a>
-      <span>Career <b>Studio</b></span></div>
-    <div class="row">
+      <span class="project-shell-title">Career <b>Studio</b></span></div>
+    <div class="project-shell-tools">
       <small>LOCAL-FIRST · V0.31</small>
-      <button id="language">中文</button>
+      <button class="project-shell-action" id="language" type="button">中文</button>
+      <button class="project-shell-action" id="career-lock" type="button">锁定</button>
     </div>
   </header>
   <p class="obsidian-notice" id="obsidian-notice" role="status" hidden></p>
