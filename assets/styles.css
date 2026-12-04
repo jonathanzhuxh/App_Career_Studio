@@ -1,6 +1,6 @@
-:root{--bg:#f8fafc;--surface:#fff;--border:#e2e8f0;--muted:#64748b;--body:#334155;--heading:#0f172a;--accent:#2563eb;--accent2:#0f766e;--shadow:0 1px 2px #0f172a0a,0 4px 12px #0f172a08}
+:root{--bg:#f8fafc;--surface:#fff;--border:#e2e8f0;--muted:#64748b;--body:#334155;--heading:#0f172a;--accent:#0F766E;--accent-hover:#115E59;--accent-soft:#F0FDFA;--accent2:#0F766E;--shadow:0 1px 2px #0f172a0a,0 4px 12px #0f172a08}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 20% 0,#2563eb0b,transparent 50%),var(--bg);color:var(--body);font:14px/1.7 Inter,system-ui,sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 20% 0,#0f766e0b,transparent 50%),var(--bg);color:var(--body);font:14px/1.7 Inter,system-ui,sans-serif}
 h1,h2,h3{font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--heading);line-height:1.2}
 h1{font-size:30px;letter-spacing:-.035em;margin:8px 0}
 h2{font-size:19px;margin:0 0 12px}
@@ -10,7 +10,8 @@ small,.muted{color:var(--muted)}
 aside{position:sticky;top:95px;align-self:start}
 .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--accent2);margin:20px 0 10px}
 .nav{width:100%;text-align:left;border:0;background:transparent;color:var(--body);padding:10px 14px;border-radius:9px;font-weight:500;margin:2px 0}
-.nav.active{background:#2563eb0d;color:var(--accent);font-weight:600}
+.nav:hover{color:var(--accent-hover);background:var(--accent-soft)}
+.nav.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin:16px 0;box-shadow:var(--shadow)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -21,6 +22,7 @@ textarea{min-height:110px;resize:vertical}
 button{cursor:pointer;font:inherit;font-weight:600;border:1px solid var(--border);background:white;color:var(--body);border-radius:8px;padding:8px 13px}
 button.primary{background:var(--accent);color:white;border-color:var(--accent)}
 button:hover{filter:brightness(.97)}
+button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);filter:none}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .line{border-top:1px solid var(--border);margin:15px 0}
 .item{border:1px solid var(--border);border-radius:9px;padding:12px;margin:9px 0}
@@ -108,7 +110,7 @@ main>*{display:none}
 .featured-project-name{font:600 15px/1.5 "Plus Jakarta Sans",sans-serif;color:var(--heading);overflow-wrap:anywhere}
 .featured-project-arrow{color:var(--accent);font-size:20px;grid-column:2;grid-row:1 / 3}
 .featured-project-caption{color:var(--accent);font-size:12px;font-weight:500}
-.featured-project-button:hover .featured-project-name{color:var(--accent)}
+.featured-project-button:hover .featured-project-name{color:var(--accent-hover)}
 .employment-actions{display:flex;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
 @media(max-width:700px){.employment-grid{grid-template-columns:1fr;gap:0}}
 .basic-info{max-width:860px}
@@ -142,6 +144,8 @@ main>*{display:none}
 
 
 .entry-status { margin: 24px 32px; color: var(--muted); }
+.entry-status a, .obsidian-dialog a { color: var(--accent); }
+.entry-status a:hover, .obsidian-dialog a:hover { color: var(--accent-hover); }
 @media (max-width: 460px) { .project-shell-tools small { display: none; } }
 
 .obsidian-notice {
