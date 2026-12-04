@@ -165,8 +165,7 @@ const CareerMarkdown = (() => {
     const { meta: pm, body: pb } = parseFrontmatter(profileRaw);
     const ps = parseSections(pb);
     
-    const summaryBi = parseBilingualParagraphs(ps['Short Summary']);
-    const extBi = parseBilingualParagraphs(ps['Extended Professional Profile']);
+    const extBi = parseBilingualParagraphs(ps['Professional Profile'] || ps['Extended Professional Profile'] || ps['Short Summary']);
     const dirBi = parseBilingualParagraphs(ps['Open Directions & Target Roles']);
     const crossBi = parseBilingualParagraphs(ps['Cross-Industry Narrative & Terminology Translation']);
     const boundBi = parseBilingualParagraphs(ps['Boundaries & Deal-Breakers']);
@@ -186,7 +185,6 @@ const CareerMarkdown = (() => {
       educationEnd: pm.educationEnd || '',
       educationOther: pm.educationOther || '',
       education: '',
-      summary: summaryBi.en,
       extendedSummary: extBi.en,
       skills: pm.skills || '',
       certifications: pm.certifications || '',
@@ -207,7 +205,6 @@ const CareerMarkdown = (() => {
       ['skills', pm.skills_zh],
       ['certifications', pm.certifications_zh],
       ['languages', pm.languages_zh],
-      ['summary', summaryBi.zh],
       ['extendedSummary', extBi.zh],
       ['targetDirections', dirBi.zh],
       ['crossIndustryNarrative', crossBi.zh],
@@ -268,18 +265,15 @@ const CareerMarkdown = (() => {
     const philosophy = readMarkdownDir(files, 'philosophy').map(({ file, meta, sections }) => {
       const id = meta.id || file.slice(0, -3).replace(/^\d+-/, '');
       const pBi = parseBilingualParagraphs(sections['Principle']);
-      const aBi = parseBilingualParagraphs(sections['Application']);
       const record = {
         id,
         sourceFile: file,
         name: meta.name || '',
         principle: pBi.en,
-        application: aBi.en,
         source: meta.source || ''
       };
       setTrans(translations, id, 'name', record.name, meta.name_zh);
       setTrans(translations, id, 'principle', record.principle, pBi.zh);
-      setTrans(translations, id, 'application', record.application, aBi.zh);
       return record;
     });
     
@@ -392,8 +386,7 @@ const CareerMarkdown = (() => {
 
     const heading = `# ${(p.name || 'Profile').trim()}${nameZh ? ` (${nameZh})` : ''}`;
     const sections = [
-      ['Short Summary', formatBilingualParagraphs(p.summary, t('summary', 'paragraphs'))],
-      ['Extended Professional Profile', formatBilingualParagraphs(p.extendedSummary, t('extendedSummary', 'paragraphs'))],
+      ['Professional Profile', formatBilingualParagraphs(p.extendedSummary, t('extendedSummary', 'paragraphs'))],
       ['Open Directions & Target Roles', formatBilingualParagraphs(p.targetDirections, t('targetDirections', 'paragraphs'))],
       ['Cross-Industry Narrative & Terminology Translation', formatBilingualParagraphs(p.crossIndustryNarrative, t('crossIndustryNarrative', 'paragraphs'))],
       ['Boundaries & Deal-Breakers', formatBilingualParagraphs(p.careerBoundaries, t('careerBoundaries', 'paragraphs'))]
@@ -460,8 +453,7 @@ const CareerMarkdown = (() => {
     ].join('\n');
     const heading = `# ${(p.name || p.id || 'Principle').trim()}`;
     const principle = formatBilingualParagraphs(p.principle, t('principle', 'paragraphs'));
-    const application = formatBilingualParagraphs(p.application, t('application', 'paragraphs'));
-    return `${fm}\n\n${heading}\n\n## Principle${principle ? `\n\n${principle}` : ''}\n\n## Application${application ? `\n\n${application}` : ''}\n`;
+    return `${fm}\n\n${heading}\n\n## Principle${principle ? `\n\n${principle}` : ''}\n`;
   }
 
   function slugifyFileName(text, fallbackId = '') {

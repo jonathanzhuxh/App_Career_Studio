@@ -7,7 +7,7 @@ function cloneData(v) {
 function seed() {
   return {
     bundleVersion: '',
-    profile: Object.fromEntries('name location email phone homepage contactOther contact school faculty degree educationStart educationEnd educationOther education summary extendedSummary skills certifications languages targetDirections crossIndustryNarrative careerBoundaries'.split(' ').map(key => [key, ''])),
+    profile: Object.fromEntries('name location email phone homepage contactOther contact school faculty degree educationStart educationEnd educationOther education extendedSummary skills certifications languages targetDirections crossIndustryNarrative careerBoundaries'.split(' ').map(key => [key, ''])),
     experience: [],
     projects: [],
     philosophy: [],
