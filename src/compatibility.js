@@ -7,7 +7,7 @@ function cloneData(v) {
 function seed() {
   return {
     bundleVersion: '',
-    profile: Object.fromEntries('name location email phone homepage contactOther contact school faculty degree educationStart educationEnd educationOther education extendedSummary skills certifications languages targetDirections crossIndustryNarrative careerBoundaries'.split(' ').map(key => [key, ''])),
+    profile: Object.fromEntries('name location email phone homepage contactOther contact school faculty degree educationStart educationEnd educationOther education extendedSummary skills certifications languages careerDirection'.split(' ').map(key => [key, ''])),
     experience: [],
     projects: [],
     philosophy: [],
@@ -74,9 +74,12 @@ function splitEducation(p) {
 function links(d) {
   splitContact(d.profile);
   splitEducation(d.profile);
-  d.profile.targetDirections ??= '';
-  d.profile.crossIndustryNarrative ??= '';
-  d.profile.careerBoundaries ??= '';
+  if (!d.profile.careerDirection) {
+    d.profile.careerDirection = [d.profile.targetDirections, d.profile.crossIndustryNarrative, d.profile.careerBoundaries].filter(Boolean).join('\n\n');
+  }
+  delete d.profile.targetDirections;
+  delete d.profile.crossIndustryNarrative;
+  delete d.profile.careerBoundaries;
   d.translations ??= {};
   for (const e of d.experience) {
     if (!Array.isArray(e.projectIds)) {

@@ -166,9 +166,12 @@ const CareerMarkdown = (() => {
     const ps = parseSections(pb);
     
     const extBi = parseBilingualParagraphs(ps['Professional Profile'] || ps['Extended Professional Profile'] || ps['Short Summary']);
-    const dirBi = parseBilingualParagraphs(ps['Open Directions & Target Roles']);
-    const crossBi = parseBilingualParagraphs(ps['Cross-Industry Narrative & Terminology Translation']);
-    const boundBi = parseBilingualParagraphs(ps['Boundaries & Deal-Breakers']);
+    const dirRaw = ps['Career Direction & Boundaries'] || [
+      ps['Open Directions & Target Roles'],
+      ps['Cross-Industry Narrative & Terminology Translation'],
+      ps['Boundaries & Deal-Breakers']
+    ].filter(Boolean).join('\n\n');
+    const dirBi = parseBilingualParagraphs(dirRaw);
     
     const profile = {
       name: pm.name || '',
@@ -189,9 +192,7 @@ const CareerMarkdown = (() => {
       skills: pm.skills || '',
       certifications: pm.certifications || '',
       languages: pm.languages || '',
-      targetDirections: dirBi.en,
-      crossIndustryNarrative: crossBi.en,
-      careerBoundaries: boundBi.en
+      careerDirection: dirBi.en
     };
     profile.contact = contactLine(profile);
     profile.education = educationLine(profile);
@@ -206,9 +207,7 @@ const CareerMarkdown = (() => {
       ['certifications', pm.certifications_zh],
       ['languages', pm.languages_zh],
       ['extendedSummary', extBi.zh],
-      ['targetDirections', dirBi.zh],
-      ['crossIndustryNarrative', crossBi.zh],
-      ['careerBoundaries', boundBi.zh]
+      ['careerDirection', dirBi.zh]
     ]) {
       setTrans(translations, 'profile', prop, profile[prop], zh);
     }
@@ -387,9 +386,7 @@ const CareerMarkdown = (() => {
     const heading = `# ${(p.name || 'Profile').trim()}${nameZh ? ` (${nameZh})` : ''}`;
     const sections = [
       ['Professional Profile', formatBilingualParagraphs(p.extendedSummary, t('extendedSummary', 'paragraphs'))],
-      ['Open Directions & Target Roles', formatBilingualParagraphs(p.targetDirections, t('targetDirections', 'paragraphs'))],
-      ['Cross-Industry Narrative & Terminology Translation', formatBilingualParagraphs(p.crossIndustryNarrative, t('crossIndustryNarrative', 'paragraphs'))],
-      ['Boundaries & Deal-Breakers', formatBilingualParagraphs(p.careerBoundaries, t('careerBoundaries', 'paragraphs'))]
+      ['Career Direction & Boundaries', formatBilingualParagraphs(p.careerDirection, t('careerDirection', 'paragraphs'))]
     ];
     const body = sections.map(([title, content]) => content ? `## ${title}\n\n${content}` : `## ${title}`).join('\n\n');
     return `${fm}\n\n${heading}\n\n${body}\n`;

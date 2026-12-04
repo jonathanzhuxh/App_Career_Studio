@@ -137,7 +137,7 @@ const dictionary = {
 
 const tr=x=>lang==='zh'?(dictionary[x]||x):x;
 
-const fieldsFor={profile:['name','contact','summary','education','skills','certifications','languages','location','extendedSummary','school','faculty','degree','targetDirections','crossIndustryNarrative','careerBoundaries'],experience:['company','role','facts','tags','department'],projects:['name','company','facts','tags'],philosophy:['name','principle','application'],templates:['name','rules']};
+const fieldsFor={profile:['name','contact','education','skills','certifications','languages','location','extendedSummary','school','faculty','degree','careerDirection'],experience:['company','role','facts','tags','department'],projects:['name','company','facts','tags'],philosophy:['name','principle'],templates:['name','rules']};
 
 function translation(key, prop, value) {
   const entry = db.translations[key]?.[prop];
