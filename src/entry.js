@@ -11,7 +11,7 @@ const error = document.getElementById('entry-error');
 const lockButton = document.getElementById('career-lock');
 const scripts = [
   'markdown.js?v=3', '../templates/cv.js', 'compatibility.js', 'i18n.js?v=2',
-  'docx.js', 'prompts.js', 'app.js?v=6',
+  'docx.js', 'prompts.js', 'app.js?v=7',
 ];
 let expiryTimer;
 const lifecycle = new AbortController();
