@@ -10,8 +10,8 @@ const status = document.getElementById('entry-status');
 const error = document.getElementById('entry-error');
 const lockButton = document.getElementById('career-lock');
 const scripts = [
-  'markdown.js?v=2', '../templates/cv.js', 'compatibility.js', 'i18n.js?v=2',
-  'docx.js', 'prompts.js', 'app.js?v=5',
+  'markdown.js?v=3', '../templates/cv.js', 'compatibility.js', 'i18n.js?v=2',
+  'docx.js', 'prompts.js', 'app.js?v=6',
 ];
 let expiryTimer;
 const lifecycle = new AbortController();

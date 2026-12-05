@@ -294,162 +294,91 @@ const CareerMarkdown = (() => {
     return JSON.stringify((Array.isArray(values) ? values : []).map(v => String(v ?? '').trim()).filter(Boolean));
   }
 
-  function resolveTranslation(translations, key, prop, currentEn, mode = 'single') {
-    const entry = translations?.[key]?.[prop];
-    if (!entry || !entry.zh) return '';
-    const enText = String(currentEn ?? '');
-    if (entry.en === enText) return String(entry.zh);
-    if (mode === 'list') {
-      const oldEn = String(entry.en ?? '').split(/\r?\n/).map(s => s.trim());
-      const oldZh = String(entry.zh ?? '').split(/\r?\n/).map(s => s.trim());
-      const map = new Map();
-      for (let i = 0; i < oldEn.length; i++) {
-        if (!oldEn[i]) continue;
-        if (!map.has(oldEn[i])) map.set(oldEn[i], []);
-        map.get(oldEn[i]).push(oldZh[i] || '');
-      }
-      return enText.split(/\r?\n/).map(line => {
-        const queue = map.get(line.trim());
-        return queue && queue.length ? queue.shift() : '';
-      }).join('\n');
-    }
-    if (mode === 'paragraphs') {
-      const oldEn = String(entry.en ?? '').split(/\r?\n\s*\r?\n/).map(s => s.trim()).filter(Boolean);
-      const oldZh = String(entry.zh ?? '').split(/\r?\n\s*\r?\n/).map(s => s.trim());
-      const map = new Map();
-      for (let i = 0; i < oldEn.length; i++) {
-        if (!map.has(oldEn[i])) map.set(oldEn[i], []);
-        map.get(oldEn[i]).push(oldZh[i] || '');
-      }
-      return enText.split(/\r?\n\s*\r?\n/).map(p => p.trim()).filter(Boolean).map(p => {
-        const queue = map.get(p);
-        return queue && queue.length ? queue.shift() : '';
-      }).join('\n\n');
-    }
-    return '';
+  function formatPlainParagraphs(text) {
+    return String(text ?? '').split(/\r?\n\s*\r?\n/).map(p => p.trim().replace(/\r?\n/g, ' ')).filter(Boolean).join('\n\n');
   }
 
-  function formatBilingualParagraphs(en, zh) {
-    const enParas = String(en ?? '').split(/\r?\n\s*\r?\n/).map(p => p.trim().replace(/\r?\n/g, ' ')).filter(Boolean);
-    const zhParas = String(zh ?? '').split(/\r?\n\s*\r?\n/).map(p => p.trim().replace(/\r?\n/g, ' '));
-    return enParas.map((para, idx) => {
-      const zhPara = zhParas[idx] || '';
-      return zhPara ? `${para}\n> ${zhPara}` : para;
-    }).join('\n\n');
+  function formatPlainList(text) {
+    return String(text ?? '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(line => `- ${line}`).join('\n');
   }
 
-  function formatBilingualList(en, zh) {
-    const rawEn = String(en ?? '').split(/\r?\n/);
-    const rawZh = String(zh ?? '').split(/\r?\n/);
-    const items = [];
-    for (let i = 0; i < rawEn.length; i++) {
-      const line = rawEn[i].trim();
-      if (!line) continue;
-      const zhLine = (rawZh[i] || '').trim();
-      items.push(zhLine ? `- ${line}\n  > ${zhLine}` : `- ${line}`);
-    }
-    return items.join('\n\n');
-  }
-
-  function serializeProfile(profile, translations) {
+  function serializeProfile(profile) {
     const p = profile || {};
-    const t = (prop, mode) => resolveTranslation(translations, 'profile', prop, p[prop], mode);
-    const nameZh = t('name');
     const fm = [
       '---',
       `name: ${yamlStr(p.name)}`,
-      `name_zh: ${yamlStr(nameZh)}`,
       `location: ${yamlStr(p.location)}`,
-      `location_zh: ${yamlStr(t('location'))}`,
       `email: ${yamlStr(p.email)}`,
       `phone: ${yamlStr(p.phone)}`,
       `homepage: ${yamlStr(p.homepage)}`,
       `contactOther: ${yamlStr(p.contactOther)}`,
       `school: ${yamlStr(p.school)}`,
-      `school_zh: ${yamlStr(t('school'))}`,
       `faculty: ${yamlStr(p.faculty)}`,
-      `faculty_zh: ${yamlStr(t('faculty'))}`,
       `degree: ${yamlStr(p.degree)}`,
-      `degree_zh: ${yamlStr(t('degree'))}`,
       `educationStart: ${yamlStr(p.educationStart)}`,
       `educationEnd: ${yamlStr(p.educationEnd)}`,
       `educationOther: ${yamlStr(p.educationOther)}`,
       `skills: ${yamlStr(p.skills)}`,
-      `skills_zh: ${yamlStr(t('skills'))}`,
       `certifications: ${yamlStr(p.certifications)}`,
-      `certifications_zh: ${yamlStr(t('certifications'))}`,
       `languages: ${yamlStr(p.languages)}`,
-      `languages_zh: ${yamlStr(t('languages'))}`,
       '---'
     ].join('\n');
 
-    const heading = `# ${(p.name || 'Profile').trim()}${nameZh ? ` (${nameZh})` : ''}`;
+    const heading = `# ${(p.name || '个人档案').trim()}`;
     const sections = [
-      ['Professional Profile', formatBilingualParagraphs(p.extendedSummary, t('extendedSummary', 'paragraphs'))],
-      ['Career Direction & Boundaries', formatBilingualParagraphs(p.careerDirection, t('careerDirection', 'paragraphs'))]
+      ['Professional Profile', formatPlainParagraphs(p.extendedSummary)],
+      ['Career Direction & Boundaries', formatPlainParagraphs(p.careerDirection)]
     ];
     const body = sections.map(([title, content]) => content ? `## ${title}\n\n${content}` : `## ${title}`).join('\n\n');
     return `${fm}\n\n${heading}\n\n${body}\n`;
   }
 
-  function serializeExperience(record, translations) {
+  function serializeExperience(record) {
     const e = record || {};
-    const t = (prop, mode) => resolveTranslation(translations, e.id, prop, e[prop], mode);
     const fm = [
       '---',
       `id: ${yamlStr(e.id)}`,
       `company: ${yamlStr(e.company)}`,
-      `company_zh: ${yamlStr(t('company'))}`,
       `department: ${yamlStr(e.department)}`,
-      `department_zh: ${yamlStr(t('department'))}`,
       `role: ${yamlStr(e.role)}`,
-      `role_zh: ${yamlStr(t('role'))}`,
       `dates: ${yamlStr(e.dates)}`,
       `keywords: ${yamlStr(e.tags)}`,
-      `keywords_zh: ${yamlStr(t('tags'))}`,
       `projects: ${yamlList(e.projectIds)}`,
       `source: ${yamlStr(e.source)}`,
       '---'
     ].join('\n');
     const deptRole = [e.department, e.role].map(s => String(s || '').trim()).filter(Boolean).join(' | ');
-    const heading = `# ${(e.company || e.id || 'Experience').trim()}${deptRole ? ` — ${deptRole}` : ''}`;
-    const facts = formatBilingualList(e.facts, t('facts', 'list'));
+    const heading = `# ${(e.company || e.id || '任职经历').trim()}${deptRole ? ` — ${deptRole}` : ''}`;
+    const facts = formatPlainList(e.facts);
     return `${fm}\n\n${heading}\n\n## Facts${facts ? `\n\n${facts}` : ''}\n`;
   }
 
-  function serializeProject(record, translations) {
+  function serializeProject(record) {
     const p = record || {};
-    const t = (prop, mode) => resolveTranslation(translations, p.id, prop, p[prop], mode);
     const fm = [
       '---',
       `id: ${yamlStr(p.id)}`,
       `name: ${yamlStr(p.name)}`,
-      `name_zh: ${yamlStr(t('name'))}`,
       `company: ${yamlStr(p.company)}`,
-      `company_zh: ${yamlStr(t('company'))}`,
       `keywords: ${yamlStr(p.tags)}`,
-      `keywords_zh: ${yamlStr(t('tags'))}`,
       `source: ${yamlStr(p.source)}`,
       '---'
     ].join('\n');
-    const heading = `# ${(p.name || p.id || 'Project').trim()}`;
-    const facts = formatBilingualList(p.facts, t('facts', 'list'));
+    const heading = `# ${(p.name || p.id || '项目经历').trim()}`;
+    const facts = formatPlainList(p.facts);
     return `${fm}\n\n${heading}\n\n## Facts${facts ? `\n\n${facts}` : ''}\n`;
   }
 
-  function serializePhilosophy(record, translations) {
+  function serializePhilosophy(record) {
     const p = record || {};
-    const t = (prop, mode) => resolveTranslation(translations, p.id, prop, p[prop], mode);
     const fm = [
       '---',
       `id: ${yamlStr(p.id)}`,
       `name: ${yamlStr(p.name)}`,
-      `name_zh: ${yamlStr(t('name'))}`,
-      `source: ${yamlStr(p.source)}`,
       '---'
     ].join('\n');
-    const heading = `# ${(p.name || p.id || 'Principle').trim()}`;
-    const principle = formatBilingualParagraphs(p.principle, t('principle', 'paragraphs'));
+    const heading = `# ${(p.name || p.id || '方法论').trim()}`;
+    const principle = formatPlainParagraphs(p.principle);
     return `${fm}\n\n${heading}\n\n## Principle${principle ? `\n\n${principle}` : ''}\n`;
   }
 
