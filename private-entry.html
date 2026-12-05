@@ -3,18 +3,18 @@ layout: null
 permalink: /index.html
 ---
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
   <title>Career Studio · Jonathan ZHU</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
   <link rel="stylesheet" href="assets/styles.css?v=8">
   <link rel="stylesheet" href="/private/project-shell.css?v=2">
-  <script type="module" src="./src/entry.js?v=7"></script>
+  <script type="module" src="./src/entry.js?v=8"></script>
   <noscript><style>#entry-status { display: none; }</style></noscript>
 </head>
 <body class="private-project">
@@ -32,7 +32,6 @@ permalink: /index.html
       <span class="project-shell-title">Career <b>Studio</b></span></div>
     <div class="project-shell-tools">
       <small>LOCAL-FIRST · V0.31</small>
-      <button class="project-shell-action" id="language" type="button">中文</button>
       <button class="project-shell-action" id="career-lock" type="button">锁定</button>
     </div>
   </header>
@@ -68,6 +67,34 @@ permalink: /index.html
       <p id="obsidian-write-feedback" role="status"></p>
     </section>
   
+
+    <section class="obsidian-writeback" id="gemini-settings">
+      <h3>Gemini AI 引擎（简历生成 &amp; 面试问答）</h3>
+      <p class="obsidian-write-desc">API Key 使用私人保险库 AES-GCM 密钥加密保存，仅用于简历生成和面试问答（不启用联网搜索）。</p>
+      <div class="obsidian-token-row" style="margin-bottom:10px">
+        <label for="gemini-model" style="margin:0;align-self:center;white-space:nowrap">默认模型</label>
+        <select id="gemini-model" style="max-width:260px">
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen（推荐）</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        </select>
+      </div>
+      <div id="gemini-key-form">
+        <div class="obsidian-token-row">
+          <input type="password" id="gemini-api-key" autocomplete="off" spellcheck="false" placeholder="AIza...">
+          <button type="button" class="primary" id="gemini-key-save">加密保存 Key</button>
+        </div>
+      </div>
+      <div id="gemini-key-connected" hidden>
+        <div class="row">
+          <span class="obsidian-badge">Gemini API Key 已配置</span>
+          <button type="button" id="gemini-key-export">导出加密文件（多设备同步）</button>
+          <button type="button" id="gemini-key-clear">清除 Key</button>
+        </div>
+      </div>
+      <p id="gemini-feedback" role="status"></p>
+    </section>
+
     <section class="obsidian-writeback" id="markdown-import">
       <h3 data-label="importTitle">Import Markdown</h3>
       <p class="obsidian-write-desc" data-label="importDesc"></p>

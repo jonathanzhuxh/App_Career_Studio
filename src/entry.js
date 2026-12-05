@@ -1,7 +1,8 @@
 import { accessPath } from '/private/routes.js?v=9';
 import { clearSession, readSession } from '/private/session.js?v=1';
 import { verifyContentKey } from '/private/vault.js?v=4';
-import { createObsidianConnection, deriveObsidianKey } from './obsidian.js?v=5';
+import { createObsidianConnection, deriveObsidianKey } from './obsidian.js?v=6';
+import { createGeminiClient } from './gemini.js?v=1';
 import { readLocalVault, readPublishedVault } from '/private/vault-store.js?v=1';
 
 const app = document.getElementById('career-app');
@@ -9,8 +10,8 @@ const status = document.getElementById('entry-status');
 const error = document.getElementById('entry-error');
 const lockButton = document.getElementById('career-lock');
 const scripts = [
-  'markdown.js?v=2', '../templates/cv.js', 'compatibility.js', 'i18n.js',
-  'docx.js', 'prompts.js', 'app.js?v=4',
+  'markdown.js?v=2', '../templates/cv.js', 'compatibility.js', 'i18n.js?v=2',
+  'docx.js', 'prompts.js', 'app.js?v=5',
 ];
 let expiryTimer;
 const lifecycle = new AbortController();
@@ -71,7 +72,10 @@ async function start() {
   try {
     for (const script of scripts) await loadScript(script);
     if (lifecycle.signal.aborted) return;
-    await createObsidianConnection(obsidianKey, lifecycle.signal).restore();
+    await Promise.all([
+      createObsidianConnection(obsidianKey, lifecycle.signal).restore(),
+      createGeminiClient(obsidianKey, lifecycle.signal).restore(),
+    ]);
     if (lifecycle.signal.aborted) return;
     if (session.expires <= Date.now()) {
       lock();

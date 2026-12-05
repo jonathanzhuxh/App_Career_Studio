@@ -50,6 +50,8 @@ const dictionary = {
   "Generate materials": "生成求职材料",
   "Template": "模板",
   "Build CV draft": "生成简历草稿",
+  "Generate CV with Gemini": "Gemini 生成英文简历",
+  "Generate Q&A with Gemini": "Gemini 生成面试问答",
   "Copy AI prompt": "复制 AI 指令",
   "Editable CV draft": "英文简历草稿（可编辑）",
   "Save draft": "保存草稿",
@@ -145,7 +147,24 @@ function translation(key, prop, value) {
   return entry && entry.en === value ? entry.zh : '';
 }
 
-function addTranslations(){if(lang!=='zh')return;const kind={'Basic Info':'profile','Professional Profile':'profile',Experience:'experience',Projects:'projects',Philosophy:'philosophy',Templates:'templates'}[page];if(!kind)return;const records=kind==='profile'?[{...db.profile,id:'profile'}]:db[kind];for(const item of records)for(const prop of fieldsFor[kind]){const el=$(kind==='profile'?prop:prop+item.id);if(!el)continue;const wrap=document.createElement('div');wrap.className='translation';const label=document.createElement('label');label.textContent='中文对照';const input=document.createElement(el.tagName==='TEXTAREA'?'textarea':'input');input.value=translation(item.id,prop,item[prop]);input.placeholder='尚未翻译，请补充中文';input.dataset.transKey=item.id;input.dataset.transProp=prop;wrap.append(label,input);el.after(wrap)}}
-function captureTranslations(key,obj){if(lang!=='zh')return;db.translations[key]??={};for(const el of document.querySelectorAll('[data-trans-key]'))if(el.dataset.transKey===key)db.translations[key][el.dataset.transProp]={en:obj[el.dataset.transProp],zh:el.value}}
-function bilingualUI(){document.documentElement.lang=lang==='zh'?'zh-CN':'en';$('language').textContent=lang==='zh'?'English':'中文';$('import-markdown').textContent=tr('Import Markdown');if(lang==='zh'){for(const root of [$('nav'),$('main')]){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){if(node.parentElement.closest('textarea,.paper-preview,.translation'))continue;const t=node.nodeValue.trim();if(t==='Professional Profile')node.nodeValue=node.nodeValue.replace(t,'职业画像');else if(t==='Identity, contact and education.')node.nodeValue=node.nodeValue.replace(t,'个人身份、联系方式与教育经历。');else if(t==='Professional summary, skills, certifications and languages.')node.nodeValue=node.nodeValue.replace(t,'职业简介、技能、认证及语言能力。');else if(dictionary[t])node.nodeValue=node.nodeValue.replace(t,dictionary[t]);else if(/^\d+ \/ (Workspace|Content|Maintain|Maintenance)$/.test(t))node.nodeValue=t.replace(/Workspace|Content|Maintain|Maintenance/,x=>x==='Workspace'?'工作区':x==='Content'?'内容区':'维护区');else if(t.endsWith(' keyword matches'))node.nodeValue=t.replace('keyword matches','个关键词匹配')}}}
-addTranslations();if(lang==='zh'&&page==='Workplace'){for(const cb of document.querySelectorAll('[data-fact]')){const f=facts().find(x=>x.id===cb.dataset.fact);if(!f)continue;const item=(f.kind==='experience'?db.experience:db.projects).find(x=>x.id===f.record);const line=translation(f.record,'facts',item.facts).split('\n')[Number(f.id.split(':').pop())];const span=document.createElement('span');span.className='fact-zh';span.textContent=line||'尚未翻译';cb.nextElementSibling.append(span)}}}
+function addTranslations(){}
+function captureTranslations(){}
+function bilingualUI(){
+  document.documentElement.lang='zh-CN';
+  if($('import-markdown'))$('import-markdown').textContent=tr('Import Markdown');
+  for(const root of [$('nav'),$('main')]){
+    if(!root)continue;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    let node;
+    while(node=walker.nextNode()){
+      if(node.parentElement.closest('textarea,.paper-preview'))continue;
+      const t=node.nodeValue.trim();
+      if(t==='Professional Profile')node.nodeValue=node.nodeValue.replace(t,'职业画像');
+      else if(t==='Identity, contact and education.')node.nodeValue=node.nodeValue.replace(t,'个人身份、联系方式与教育经历。');
+      else if(t==='Professional summary, skills, certifications and languages.')node.nodeValue=node.nodeValue.replace(t,'职业简介、技能、认证及语言能力。');
+      else if(dictionary[t])node.nodeValue=node.nodeValue.replace(t,dictionary[t]);
+      else if(/^\d+ \/ (Workspace|Content|Maintain|Maintenance)$/.test(t))node.nodeValue=t.replace(/Workspace|Content|Maintain|Maintenance/,x=>x==='Workspace'?'工作区':x==='Content'?'内容区':'维护区');
+      else if(t.endsWith(' keyword matches'))node.nodeValue=t.replace('keyword matches','个关键词匹配');
+    }
+  }
+}

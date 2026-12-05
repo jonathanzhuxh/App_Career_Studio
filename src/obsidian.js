@@ -533,7 +533,7 @@ export function createObsidianConnection(vaultKey, signal) {
     }
   });
 
-  document.getElementById('language').addEventListener('click', refresh);
+  document.getElementById('language')?.addEventListener('click', refresh);
   sync.addEventListener('click', synchronize);
   signal.addEventListener('abort', () => {
     generated = undefined;
