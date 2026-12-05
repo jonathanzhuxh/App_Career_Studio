@@ -447,6 +447,30 @@ export function createObsidianConnection(vaultKey, signal) {
     return task;
   }
 
+
+  async function syncAppFile(relPath, box, commitMessage, requestSignal) {
+    if (!writeToken || signal.aborted) return false;
+    const apiPath = `/repos/${REPO_OWNER}/${CAREER_REPO}/contents/${encodeRepoPath(relPath)}`;
+    const existing = await githubRequest('GET', `${apiPath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, writeToken, requestSignal);
+    const sha = existing.ok ? existing.data?.sha : undefined;
+    if (!box) {
+      if (!sha) return true;
+      const del = await githubRequest('DELETE', apiPath, {
+        message: commitMessage || `chore(career-studio): remove ${relPath}`,
+        sha,
+        branch: REPO_BRANCH,
+      }, writeToken, requestSignal);
+      return del.ok;
+    }
+    const put = await githubRequest('PUT', apiPath, {
+      message: commitMessage || `chore(career-studio): sync ${relPath}`,
+      content: utf8ToBase64(JSON.stringify(box, null, 2) + '\n'),
+      branch: REPO_BRANCH,
+      ...(sha ? { sha } : {}),
+    }, writeToken, requestSignal);
+    return put.ok;
+  }
+
   window.careerObsidian = {
     canWrite: () => Boolean(writeToken && !signal.aborted),
     openSettings: () => {
@@ -454,6 +478,7 @@ export function createObsidianConnection(vaultKey, signal) {
       dialog.showModal();
     },
     syncRecords,
+    syncAppFile,
   };
 
   if (tokenSave) {

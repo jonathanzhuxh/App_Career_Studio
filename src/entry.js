@@ -72,10 +72,9 @@ async function start() {
   try {
     for (const script of scripts) await loadScript(script);
     if (lifecycle.signal.aborted) return;
-    await Promise.all([
-      createObsidianConnection(obsidianKey, lifecycle.signal).restore(),
-      createGeminiClient(obsidianKey, lifecycle.signal).restore(),
-    ]);
+    await createObsidianConnection(obsidianKey, lifecycle.signal).restore();
+    if (lifecycle.signal.aborted) return;
+    await createGeminiClient(obsidianKey, lifecycle.signal).restore();
     if (lifecycle.signal.aborted) return;
     if (session.expires <= Date.now()) {
       lock();

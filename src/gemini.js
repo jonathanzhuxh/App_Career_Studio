@@ -45,7 +45,6 @@ export function createGeminiClient(vaultKey, signal) {
   const modelSelect = document.getElementById('gemini-model');
   const saveBtn = document.getElementById('gemini-key-save');
   const clearBtn = document.getElementById('gemini-key-clear');
-  const exportBtn = document.getElementById('gemini-key-export');
   const feedback = document.getElementById('gemini-feedback');
 
   function setStatus(msg, isErr = false) {
@@ -102,7 +101,13 @@ export function createGeminiClient(vaultKey, signal) {
         localStorage.setItem(GEMINI_STORAGE_KEY, JSON.stringify(box));
         apiKey = candidate;
         if (keyInput) keyInput.value = '';
-        setStatus('Gemini API Key 已加密保存在本浏览器（也可点击「导出加密文件」提交到仓库以实现多设备共享）。');
+        let shared = false;
+        if (window.careerObsidian?.syncAppFile) {
+          try {
+            shared = await window.careerObsidian.syncAppFile('gemini-key.enc.json', box, 'chore(career-studio): sync encrypted Gemini API key', signal);
+          } catch { shared = false; }
+        }
+        setStatus(shared ? 'Gemini API Key 已加密保存并自动同步，其他设备解锁后即可直接使用。' : 'Gemini API Key 已加密保存在本浏览器（未检测到跨设备写回权限，暂仅本机可用）。');
         refreshUI();
       } catch (err) {
         setStatus(`加密保存失败：${err?.message || err}`, true);
@@ -113,30 +118,17 @@ export function createGeminiClient(vaultKey, signal) {
   }
 
   if (clearBtn) {
-    clearBtn.addEventListener('click', () => {
+    clearBtn.addEventListener('click', async () => {
       localStorage.removeItem(GEMINI_STORAGE_KEY);
       apiKey = '';
       if (keyInput) keyInput.value = '';
-      setStatus('已清除本地加密的 Gemini API Key。');
-      refreshUI();
-    });
-  }
-
-  if (exportBtn) {
-    exportBtn.addEventListener('click', async () => {
-      if (!apiKey) {
-        setStatus('请先保存 Gemini API Key。', true);
-        return;
+      if (window.careerObsidian?.syncAppFile) {
+        try {
+          await window.careerObsidian.syncAppFile('gemini-key.enc.json', null, 'chore(career-studio): remove encrypted Gemini API key', signal);
+        } catch { /* ignore */ }
       }
-      const box = await encryptApiKey(vaultKey, apiKey);
-      const blob = new Blob([JSON.stringify(box, null, 2) + '\n'], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'gemini-key.enc.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus('已导出 gemini-key.enc.json，上传到仓库根目录后，其他设备解锁即可自动使用。');
+      setStatus('已清除本地及云端加密的 Gemini API Key。');
+      refreshUI();
     });
   }
 

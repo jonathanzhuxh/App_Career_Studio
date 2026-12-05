@@ -70,7 +70,7 @@ permalink: /index.html
 
     <section class="obsidian-writeback" id="gemini-settings">
       <h3>Gemini AI 引擎（简历生成 &amp; 面试问答）</h3>
-      <p class="obsidian-write-desc">API Key 使用私人保险库 AES-GCM 密钥加密保存，仅用于简历生成和面试问答（不启用联网搜索）。</p>
+      <p class="obsidian-write-desc">API Key 使用私人保险库 AES-GCM 密钥加密，并自动同步至本仓库实现跨设备免重填（仅用于简历生成和面试问答，不开联网搜索）。</p>
       <div class="obsidian-token-row" style="margin-bottom:10px">
         <label for="gemini-model" style="margin:0;align-self:center;white-space:nowrap">默认模型</label>
         <select id="gemini-model" style="max-width:260px">
@@ -88,7 +88,6 @@ permalink: /index.html
       <div id="gemini-key-connected" hidden>
         <div class="row">
           <span class="obsidian-badge">Gemini API Key 已配置</span>
-          <button type="button" id="gemini-key-export">导出加密文件（多设备同步）</button>
           <button type="button" id="gemini-key-clear">清除 Key</button>
         </div>
       </div>
