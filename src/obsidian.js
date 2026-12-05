@@ -1,5 +1,5 @@
 import { decode, encode } from '/private/vault.js?v=4';
-import { deriveAppKey } from '/private/envelope.js?v=1';
+import { deriveAppKey } from '/private/envelope.js?v=2';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -40,21 +40,21 @@ function escapeRegExp(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-async function encryptWriteToken(vaultKey, token) {
-  const raw = encoder.encode(token);
+export async function encryptVaultBox(vaultKey, aad, plaintext) {
+  const raw = encoder.encode(plaintext);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   try {
-    const encrypted = await crypto.subtle.encrypt(keyBox(iv, writeTokenPurpose), vaultKey, raw);
+    const encrypted = await crypto.subtle.encrypt(keyBox(iv, aad), vaultKey, raw);
     return { version: 1, iv: encode(iv), ciphertext: encode(new Uint8Array(encrypted)) };
   } finally {
     raw.fill(0);
   }
 }
 
-async function decryptWriteToken(vaultKey, box) {
+export async function decryptVaultBox(vaultKey, aad, box) {
   if (!box || box.version !== 1 || typeof box.iv !== 'string' || typeof box.ciphertext !== 'string') return '';
   const plaintext = new Uint8Array(await crypto.subtle.decrypt(
-    keyBox(decode(box.iv), writeTokenPurpose), vaultKey, decode(box.ciphertext)
+    keyBox(decode(box.iv), aad), vaultKey, decode(box.ciphertext)
   ));
   try {
     return decoder.decode(plaintext);
@@ -62,6 +62,9 @@ async function decryptWriteToken(vaultKey, box) {
     plaintext.fill(0);
   }
 }
+
+const encryptWriteToken = (vaultKey, token) => encryptVaultBox(vaultKey, writeTokenPurpose, token);
+const decryptWriteToken = (vaultKey, box) => decryptVaultBox(vaultKey, writeTokenPurpose, box);
 
 async function githubRequest(method, apiPath, body, token, requestSignal) {
   const headers = {
@@ -145,36 +148,6 @@ async function openArchive(vaultKey, config, archive) {
   }
 }
 
-const en = {
-  title: 'Obsidian sync',
-  setup: 'Download the encryption configuration, upload it to the Career Studio repository, then run the sync workflow in backup_obsidian.',
-  key: 'Download encryption configuration',
-  upload: 'Upload to Career Studio',
-  workflow: 'Open sync workflow',
-  sync: 'Check for updates',
-  close: 'Close',
-  missing: 'Finish setting up encrypted Obsidian sync.',
-  pending: 'Encryption is configured. Waiting for the first encrypted archive.',
-  syncing: 'Checking for Obsidian updates…',
-  ready: 'Obsidian is up to date.',
-  failed: 'Could not load the encrypted archive. Previously loaded records are still available.',
-  writeTitle: 'Write-back to Obsidian',
-  importTitle: 'Import Markdown',
-  importDesc: 'Replace the career profile with a local Obsidian folder (profile.md plus optional experience/, projects/, philosophy/). Applications and drafts are kept.',
-  writeDesc: 'Save edits from Maintain pages directly back to jonathanzhuxh/backup_obsidian. Paste a GitHub Fine-Grained Token with Contents: Read and write on backup_obsidian (stored encrypted with your Vault key).',
-  writeSave: 'Connect write-back',
-  writeCreateToken: 'Create Fine-Grained Token on GitHub ↗',
-  writeConnected: '✓ Write-back enabled (backup_obsidian)',
-  writeClear: 'Disconnect',
-  writeChecking: 'Verifying token…',
-  writeSavedShared: 'Write-back enabled on all your devices (encrypted copy stored with the app). Other devices pick it up after signing in.',
-  writeSaved: 'Write-back enabled on this device only. To share it across devices, give the token Contents: Read and write on app_career_studio too, then save again. Clicking Save in Maintain will commit directly to backup_obsidian.',
-  writeCleared: 'Write-back disconnected. Edits will only be saved in this browser.',
-  writeEmpty: 'Enter a GitHub Fine-Grained Token first.',
-  writeUnauthorized: 'Token was rejected (401). Check that it is valid and not expired.',
-  writeForbidden: 'Token does not have Contents: Read and write permission on backup_obsidian.',
-  writeError: 'Could not verify token. Check your network and permissions.',
-};
 const zh = {
   title: 'Obsidian 同步',
   setup: '下载加密配置，将它上传到 Career Studio 仓库，然后到 backup_obsidian 运行同步工作流。',
@@ -182,7 +155,6 @@ const zh = {
   upload: '上传到 Career Studio',
   workflow: '打开同步工作流',
   sync: '检查更新',
-  close: '关闭',
   missing: '请完成 Obsidian 加密同步的初始化。',
   pending: '加密已配置，正在等待第一份加密档案。',
   syncing: '正在检查 Obsidian 更新…',
@@ -226,13 +198,11 @@ export function createObsidianConnection(vaultKey, signal) {
   let writeToken = '';
   let generated;
   let writeQueue = Promise.resolve();
-  const words = () => document.documentElement.lang === 'zh-CN' ? zh : en;
 
   function refresh() {
-    const labels = words();
-    dialog.querySelectorAll('[data-label]').forEach(node => { node.textContent = labels[node.dataset.label]; });
-    feedback.textContent = labels[message];
-    notice.textContent = labels[message];
+    dialog.querySelectorAll('[data-label]').forEach(node => { node.textContent = zh[node.dataset.label]; });
+    feedback.textContent = zh[message];
+    notice.textContent = zh[message];
     notice.hidden = message === 'ready';
     setup.hidden = message !== 'missing';
     download.disabled = sync.disabled = busy;
@@ -242,7 +212,7 @@ export function createObsidianConnection(vaultKey, signal) {
     }
     if (tokenSave) tokenSave.disabled = writeBusy;
     if (tokenClear) tokenClear.disabled = writeBusy;
-    if (writeFeedback) writeFeedback.textContent = writeMessage ? (labels[writeMessage] || writeMessage) : '';
+    if (writeFeedback) writeFeedback.textContent = writeMessage ? (zh[writeMessage] || writeMessage) : '';
   }
 
   async function loadStoredWriteToken() {
@@ -269,21 +239,41 @@ export function createObsidianConnection(vaultKey, signal) {
     }
   }
 
-  // Best-effort: publish/remove the vault-encrypted token next to the app so other devices pick it up.
-  // Requires the token to also have Contents: write on app_career_studio; otherwise this device only.
-  async function syncSharedToken(token, box, requestSignal) {
-    const apiPath = `/repos/${REPO_OWNER}/${CAREER_REPO}/contents/${SHARED_TOKEN_PATH}`;
-    const existing = await githubRequest('GET', apiPath, undefined, token, requestSignal);
+  async function putOrDeleteAppFile(relPath, box, commitMessage, token, requestSignal, pretty = false) {
+    if (!token || signal.aborted) return false;
+    const apiPath = `/repos/${REPO_OWNER}/${CAREER_REPO}/contents/${encodeRepoPath(relPath)}`;
+    const existing = await githubRequest('GET', `${apiPath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, token, requestSignal);
     const sha = existing.ok ? existing.data?.sha : undefined;
     if (!box) {
       if (!sha) return true;
-      return (await githubRequest('DELETE', apiPath, { message: 'chore: remove shared write token', sha }, token, requestSignal)).ok;
+      const del = await githubRequest('DELETE', apiPath, {
+        message: commitMessage || `chore(career-studio): remove ${relPath}`,
+        sha,
+        branch: REPO_BRANCH,
+      }, token, requestSignal);
+      return del.ok;
     }
-    return (await githubRequest('PUT', apiPath, {
-      message: 'chore: update shared write token',
-      content: utf8ToBase64(JSON.stringify(box)),
+    const json = pretty ? `${JSON.stringify(box, null, 2)}\n` : JSON.stringify(box);
+    const put = await githubRequest('PUT', apiPath, {
+      message: commitMessage || `chore(career-studio): sync ${relPath}`,
+      content: utf8ToBase64(json),
+      branch: REPO_BRANCH,
       ...(sha ? { sha } : {}),
-    }, token, requestSignal)).ok;
+    }, token, requestSignal);
+    return put.ok;
+  }
+
+  // Best-effort: publish/remove the vault-encrypted token next to the app so other devices pick it up.
+  // Requires the token to also have Contents: write on app_career_studio; otherwise this device only.
+  function syncSharedToken(token, box, requestSignal) {
+    return putOrDeleteAppFile(
+      SHARED_TOKEN_PATH,
+      box,
+      box ? 'chore: update shared write token' : 'chore: remove shared write token',
+      token,
+      requestSignal,
+      false,
+    );
   }
 
   async function get(url, requestSignal) {
@@ -412,7 +402,7 @@ export function createObsidianConnection(vaultKey, signal) {
       for (const op of ops) {
         if (signal.aborted) throw new Error('Session closed');
         if (op.section === 'profile') {
-          const md = CareerMarkdown.serializeProfile(op.record, op.translations);
+          const md = CareerMarkdown.serializeProfile(op.record);
           await putRepoFile('profile.md', md, 'chore(career-studio): update profile.md', request.signal);
           continue;
         }
@@ -427,7 +417,7 @@ export function createObsidianConnection(vaultKey, signal) {
             : op.section === 'projects'
               ? CareerMarkdown.serializeProject
               : CareerMarkdown.serializePhilosophy;
-          const md = serializer(op.record, op.translations);
+          const md = serializer(op.record);
           await putRepoFile(relPath, md, `chore(career-studio): update ${relPath}`, request.signal);
           if (op.record.sourceFile !== fileName) {
             assigned.push({ section: op.section, id: op.record.id, sourceFile: fileName });
@@ -447,36 +437,12 @@ export function createObsidianConnection(vaultKey, signal) {
     return task;
   }
 
-
-  async function syncAppFile(relPath, box, commitMessage, requestSignal) {
-    if (!writeToken || signal.aborted) return false;
-    const apiPath = `/repos/${REPO_OWNER}/${CAREER_REPO}/contents/${encodeRepoPath(relPath)}`;
-    const existing = await githubRequest('GET', `${apiPath}?ref=${encodeURIComponent(REPO_BRANCH)}`, undefined, writeToken, requestSignal);
-    const sha = existing.ok ? existing.data?.sha : undefined;
-    if (!box) {
-      if (!sha) return true;
-      const del = await githubRequest('DELETE', apiPath, {
-        message: commitMessage || `chore(career-studio): remove ${relPath}`,
-        sha,
-        branch: REPO_BRANCH,
-      }, writeToken, requestSignal);
-      return del.ok;
-    }
-    const put = await githubRequest('PUT', apiPath, {
-      message: commitMessage || `chore(career-studio): sync ${relPath}`,
-      content: utf8ToBase64(JSON.stringify(box, null, 2) + '\n'),
-      branch: REPO_BRANCH,
-      ...(sha ? { sha } : {}),
-    }, writeToken, requestSignal);
-    return put.ok;
+  function syncAppFile(relPath, box, commitMessage, requestSignal) {
+    return putOrDeleteAppFile(relPath, box, commitMessage, writeToken, requestSignal, true);
   }
 
   window.careerObsidian = {
     canWrite: () => Boolean(writeToken && !signal.aborted),
-    openSettings: () => {
-      refresh();
-      dialog.showModal();
-    },
     syncRecords,
     syncAppFile,
   };
@@ -558,7 +524,6 @@ export function createObsidianConnection(vaultKey, signal) {
     }
   });
 
-  document.getElementById('language')?.addEventListener('click', refresh);
   sync.addEventListener('click', synchronize);
   signal.addEventListener('abort', () => {
     generated = undefined;

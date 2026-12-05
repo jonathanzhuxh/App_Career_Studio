@@ -2,7 +2,6 @@
 
 const dictionary = {
   "Import Markdown": "导入 Markdown",
-  "Import your Obsidian career folder to load your profile. Your edits and applications stay in this browser.": "选择 Obsidian 的 career 文件夹导入职业资料。编辑和申请记录保存在当前浏览器。",
   "Replace the career profile with these Markdown files? Applications and drafts will be kept.": "用这批 Markdown 更新职业资料？申请记录和草稿会保留。",
   "Home": "主页",
   "Workplace": "求职工作台",
@@ -26,13 +25,10 @@ const dictionary = {
   "Analyse job descriptions, select evidence and build tailored CVs.": "分析岗位描述、选择相关事实并生成定制简历。",
   "Prepare questions, answers and follow-up challenges for each application.": "针对每个岗位准备问题、答案与追问。",
   "Open module →": "进入模块 →",
-  "Personal profile, contact, education, skills and languages.": "个人资料、联系方式、教育、技能及语言。",
-  "Employment history and role responsibilities.": "任职时间线及职责。",
+  "Employment history and role responsibilities only.": "仅维护任职经历与岗位职责。",
   "Project facts, results and supporting evidence.": "项目事实、成果及证据。",
   "Methodology, design principles and professional thinking.": "方法论、设计原则及职业思维。",
   "CV structure and content generation rules.": "简历结构与生成规则。",
-  "Data maintenance": "数据维护",
-  "Existing records and application history are preserved.": "保留已有记录和求职历史。",
   "Application": "求职申请",
   "New application": "新建申请",
   "Select an application": "选择申请",
@@ -43,49 +39,27 @@ const dictionary = {
   "Save JD": "保存 JD",
   "Open source URL": "打开来源网址",
   "Import JD text file": "导入 JD 文本",
-  "Relevant career evidence": "相关职业事实",
-  "Local keyword ranking only, not an AI assessment. Select verified facts manually.": "仅为本地关键词匹配，并非 AI 评估。请人工选择事实。",
-  "Select top matches": "选择优先匹配项",
-  "Clear selection": "清除选择",
   "Generate materials": "生成求职材料",
-  "Template": "模板",
-  "Build CV draft": "生成简历草稿",
-  "Generate CV with Gemini": "Gemini 生成英文简历",
-  "Generate Q&A with Gemini": "Gemini 生成面试问答",
   "Copy AI prompt": "复制 AI 指令",
-  "Editable CV draft": "英文简历草稿（可编辑）",
-  "Save draft": "保存草稿",
-  "Download DOCX": "下载 Word",
-  "Download TXT": "下载文本",
-  "Print / PDF": "打印 / PDF",
   "Personal information independent of any individual job or project.": "独立于单一岗位或项目的个人资料。",
-  "Identity & contact": "身份与联系方式",
   "Full name": "姓名",
-  "Contact / location / links": "联系方式 / 所在地 / 链接",
-  "Professional summary": "职业简介",
-  "Education & capabilities": "教育与专业能力",
-  "Education": "教育经历",
   "Skills": "技能",
   "Certifications": "专业认证",
   "Languages": "语言能力",
   "Save basic info": "保存基本信息",
-  "Employment history and role responsibilities only.": "仅维护任职经历与岗位职责。",
   "Employment": "任职经历",
   "Add experience": "添加任职经历",
   "New experience": "新任职经历",
   "Company": "公司",
-  "Role": "职位",
   "Dates": "任职时间",
   "Facts (one per line)": "职业事实（每行一条）",
   "Tags": "标签",
-  "Related projects": "关联项目",
   "Save": "保存",
   "Delete": "删除",
   "Record project facts, outcomes and lessons without rewriting your career.": "记录项目事实、成果与经验教训。",
   "Add project": "添加项目",
   "New project": "新项目",
   "Project name": "项目名称",
-  "Related employer": "所属公司",
   "Facts and results (one per line)": "项目事实与成果（每行一条）",
   "Evidence URL or reference": "证据网址或参考资料",
   "Principles and design decisions — not employment achievements.": "方法论与设计决策，不等同于工作业绩。",
@@ -95,11 +69,6 @@ const dictionary = {
   "New principle": "新方法论",
   "Principle name": "方法论名称",
   "Methodology / philosophy": "核心思想",
-  "Application / related projects": "实际应用 / 相关项目",
-  "Source / reference": "参考来源",
-  "Separate the presentation rules from the career facts.": "展示规则与职业事实分离。",
-  "Add template": "添加模板",
-  "Template name": "模板名称",
   "Generation instructions": "生成规则",
   "Prepare, review and refine answers using real evidence.": "基于真实经历准备、审核及完善面试答案。",
   "Create starter questions": "创建基础问题",
@@ -119,7 +88,6 @@ const dictionary = {
   "Attach original DOCX": "上传原始 DOCX",
   "Download original": "下载原件",
   "Remove attachment": "移除附件",
-  "View published CV (PDF)": "查看公开简历 PDF",
   "Walk me through your career.": "请介绍你的职业经历。",
   "What makes your experience relevant to this role?": "你的经历为什么适合此岗位？",
   "Describe a difficult project and its outcome.": "介绍一个困难的项目及成果。",
@@ -129,42 +97,30 @@ const dictionary = {
   "Delete this record?": "删除此记录？",
   "Delete this principle?": "删除此方法论？",
   "Delete this question?": "删除此问题？",
-  "Select at least one fact.": "请至少选择一条事实。",
   "Select facts first.": "请先选择事实。",
   "Select facts in Workplace first.": "请先在工作台选择事实。",
   "Enter a valid HTTP(S) URL.": "请输入有效网址。",
   "Copied. Review the text before sending it to an AI provider.": "已复制。发送给 AI 前请检查内容。",
-  "Build or enter a CV draft first.": "请先生成或录入简历草稿。",
   "Attach your original Word document first.": "请先上传原始 Word 文档。"
 };
 
-const tr=x=>lang==='zh'?(dictionary[x]||x):x;
+const tr = x => dictionary[x] || x;
 
-const fieldsFor={profile:['name','contact','education','skills','certifications','languages','location','extendedSummary','school','faculty','degree','careerDirection'],experience:['company','role','facts','tags','department'],projects:['name','company','facts','tags'],philosophy:['name','principle'],templates:['name','rules']};
-
-function translation(key, prop, value) {
-  const entry = db.translations[key]?.[prop];
-  return entry && entry.en === value ? entry.zh : '';
-}
-
-function addTranslations(){}
-function captureTranslations(){}
-function bilingualUI(){
-  document.documentElement.lang='zh-CN';
-  if($('import-markdown'))$('import-markdown').textContent=tr('Import Markdown');
-  for(const root of [$('nav'),$('main')]){
-    if(!root)continue;
-    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+function bilingualUI() {
+  document.documentElement.lang = 'zh-CN';
+  if ($('import-markdown')) $('import-markdown').textContent = tr('Import Markdown');
+  for (const root of [$('nav'), $('main')]) {
+    if (!root) continue;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node;
-    while(node=walker.nextNode()){
-      if(node.parentElement.closest('textarea,.paper-preview'))continue;
-      const t=node.nodeValue.trim();
-      if(t==='Professional Profile')node.nodeValue=node.nodeValue.replace(t,'职业画像');
-      else if(t==='Identity, contact and education.')node.nodeValue=node.nodeValue.replace(t,'个人身份、联系方式与教育经历。');
-      else if(t==='Professional summary, skills, certifications and languages.')node.nodeValue=node.nodeValue.replace(t,'职业简介、技能、认证及语言能力。');
-      else if(dictionary[t])node.nodeValue=node.nodeValue.replace(t,dictionary[t]);
-      else if(/^\d+ \/ (Workspace|Content|Maintain|Maintenance)$/.test(t))node.nodeValue=t.replace(/Workspace|Content|Maintain|Maintenance/,x=>x==='Workspace'?'工作区':x==='Content'?'内容区':'维护区');
-      else if(t.endsWith(' keyword matches'))node.nodeValue=t.replace('keyword matches','个关键词匹配');
+    while (node = walker.nextNode()) {
+      if (node.parentElement.closest('textarea,.paper-preview')) continue;
+      const t = node.nodeValue.trim();
+      if (t === 'Professional Profile') node.nodeValue = node.nodeValue.replace(t, '职业画像');
+      else if (t === 'Identity, contact and education.') node.nodeValue = node.nodeValue.replace(t, '个人身份、联系方式与教育经历。');
+      else if (t === 'Professional summary, skills, certifications and languages.') node.nodeValue = node.nodeValue.replace(t, '职业简介、技能、认证及语言能力。');
+      else if (dictionary[t]) node.nodeValue = node.nodeValue.replace(t, dictionary[t]);
+      else if (/^\d+ \/ (Workspace|Content|Maintain|Maintenance)$/.test(t)) node.nodeValue = t.replace(/Workspace|Content|Maintain|Maintenance/, x => x === 'Workspace' ? '工作区' : x === 'Content' ? '内容区' : '维护区');
     }
   }
 }

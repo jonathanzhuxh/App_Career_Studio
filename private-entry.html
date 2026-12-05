@@ -12,9 +12,9 @@ permalink: /index.html
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
   <title>Career Studio · Jonathan ZHU</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/styles.css?v=9">
+  <link rel="stylesheet" href="assets/styles.css?v=10">
   <link rel="stylesheet" href="/private/project-shell.css?v=2">
-  <script type="module" src="./src/entry.js?v=8"></script>
+  <script type="module" src="./src/entry.js?v=9"></script>
   <noscript><style>#entry-status { display: none; }</style></noscript>
 </head>
 <body class="private-project">
@@ -69,11 +69,11 @@ permalink: /index.html
   
 
     <section class="obsidian-writeback" id="gemini-settings">
-      <h3>Gemini AI 引擎（简历生成 &amp; 面试问答）</h3>
-      <p class="obsidian-write-desc">API Key 使用私人保险库 AES-GCM 密钥加密，并自动同步至本仓库实现跨设备免重填（仅用于简历生成和面试问答，不开联网搜索）。</p>
-      <div class="obsidian-token-row" style="margin-bottom:10px">
-        <label for="gemini-model" style="margin:0;align-self:center;white-space:nowrap">默认模型</label>
-        <select id="gemini-model" style="max-width:260px">
+      <h3>Gemini AI 引擎（简历生成、面试问答 &amp; 网页 JD 读取）</h3>
+      <p class="obsidian-write-desc">API Key 使用私人保险库 AES-GCM 密钥加密，并自动同步至本仓库实现跨设备免重填（简历生成与面试问答仅使用本地已核实档案，不开启 Google 搜索；网页 JD 读取仅通过 URL Context 读取目标链接）。</p>
+      <div class="obsidian-token-row gemini-model-row">
+        <label for="gemini-model">默认模型</label>
+        <select id="gemini-model">
           <option value="gemini-4-hydrogen">gemini-4-hydrogen（推荐）</option>
           <option value="gemini-3.8-flash">gemini-3.8-flash</option>
           <option value="gemini-2.5-flash">gemini-2.5-flash</option>

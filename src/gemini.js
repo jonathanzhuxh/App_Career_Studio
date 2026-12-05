@@ -1,39 +1,10 @@
-import { decode, encode } from '/private/vault.js?v=4';
+import { decryptVaultBox, encryptVaultBox } from './obsidian.js?v=7';
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 const GEMINI_STORAGE_KEY = 'career-studio-gemini-key-v1';
 const GEMINI_MODEL_KEY = 'career-studio-gemini-model-v1';
 const GEMINI_PURPOSE = 'career-studio/gemini/api-key-v1';
 const SHARED_KEY_FILE = new URL('../gemini-key.enc.json', import.meta.url);
 const DEFAULT_MODEL = 'gemini-4-hydrogen';
-
-function aesParams(iv) {
-  return { name: 'AES-GCM', iv, additionalData: encoder.encode(GEMINI_PURPOSE) };
-}
-
-async function encryptApiKey(vaultKey, apiKey) {
-  const raw = encoder.encode(apiKey);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  try {
-    const encrypted = await crypto.subtle.encrypt(aesParams(iv), vaultKey, raw);
-    return { version: 1, iv: encode(iv), ciphertext: encode(new Uint8Array(encrypted)) };
-  } finally {
-    raw.fill(0);
-  }
-}
-
-async function decryptApiKey(vaultKey, box) {
-  if (!box || box.version !== 1 || typeof box.iv !== 'string' || typeof box.ciphertext !== 'string') return '';
-  const plaintext = new Uint8Array(await crypto.subtle.decrypt(
-    aesParams(decode(box.iv)), vaultKey, decode(box.ciphertext)
-  ));
-  try {
-    return decoder.decode(plaintext);
-  } finally {
-    plaintext.fill(0);
-  }
-}
 
 export function createGeminiClient(vaultKey, signal) {
   let apiKey = '';
@@ -63,13 +34,13 @@ export function createGeminiClient(vaultKey, signal) {
     try {
       const localRaw = localStorage.getItem(GEMINI_STORAGE_KEY);
       if (localRaw) {
-        apiKey = await decryptApiKey(vaultKey, JSON.parse(localRaw));
+        apiKey = await decryptVaultBox(vaultKey, GEMINI_PURPOSE, JSON.parse(localRaw));
       }
       if (!apiKey) {
         const res = await fetch(`${SHARED_KEY_FILE.href}?t=${Date.now()}`, { cache: 'no-store', signal });
         if (res.ok) {
           const box = await res.json();
-          apiKey = await decryptApiKey(vaultKey, box);
+          apiKey = await decryptVaultBox(vaultKey, GEMINI_PURPOSE, box);
         }
       }
     } catch {
@@ -96,7 +67,7 @@ export function createGeminiClient(vaultKey, signal) {
       saveBtn.disabled = true;
       setStatus('正在使用私人保险库密钥加密保存…');
       try {
-        const box = await encryptApiKey(vaultKey, candidate);
+        const box = await encryptVaultBox(vaultKey, GEMINI_PURPOSE, candidate);
         if (signal.aborted) return;
         localStorage.setItem(GEMINI_STORAGE_KEY, JSON.stringify(box));
         apiKey = candidate;
@@ -174,37 +145,27 @@ export function createGeminiClient(vaultKey, signal) {
     const sseDecoder = new TextDecoder();
     let buffer = '';
     let collected = '';
+    const consumeSseLine = (line) => {
+      if (!line.startsWith('data:')) return;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') return;
+      try {
+        const chunk = JSON.parse(payload);
+        const parts = chunk?.candidates?.[0]?.content?.parts || [];
+        for (const p of parts) {
+          if (typeof p?.text === 'string' && !p.thought) collected += p.text;
+        }
+      } catch { /* ignore partial chunk */ }
+    };
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += sseDecoder.decode(value, { stream: true });
       const lines = buffer.split(/\r?\n/);
       buffer = lines.pop() || '';
-      for (const line of lines) {
-        if (!line.startsWith('data:')) continue;
-        const payload = line.slice(5).trim();
-        if (!payload || payload === '[DONE]') continue;
-        try {
-          const chunk = JSON.parse(payload);
-          const parts = chunk?.candidates?.[0]?.content?.parts || [];
-          for (const p of parts) {
-            if (typeof p?.text === 'string' && !p.thought) collected += p.text;
-          }
-        } catch { /* ignore partial chunk */ }
-      }
+      for (const line of lines) consumeSseLine(line);
     }
-    if (buffer.startsWith('data:')) {
-      const payload = buffer.slice(5).trim();
-      if (payload && payload !== '[DONE]') {
-        try {
-          const chunk = JSON.parse(payload);
-          const parts = chunk?.candidates?.[0]?.content?.parts || [];
-          for (const p of parts) {
-            if (typeof p?.text === 'string' && !p.thought) collected += p.text;
-          }
-        } catch { /* ignore */ }
-      }
-    }
+    consumeSseLine(buffer);
     const text = collected.trim();
     if (!text) throw new Error('Gemini 返回内容为空，请重试。');
     return text;

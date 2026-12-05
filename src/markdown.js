@@ -399,6 +399,8 @@ const CareerMarkdown = (() => {
   
   return {
     importFolder,
+    contactLine,
+    educationLine,
     serializeProfile,
     serializeExperience,
     serializeProject,

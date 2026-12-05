@@ -18,10 +18,6 @@ function seed() {
   };
 }
 
-function philosophyDefaults() {
-  return [];
-}
-
 function splitContact(p) {
   const raw = String(p.contact || '');
   const parts = raw.split(/\s*\|\s*|\r?\n/).map(x => x.trim()).filter(Boolean);
@@ -39,17 +35,11 @@ function splitContact(p) {
 }
 
 function contactLine(p) {
-  return [p.location, p.email, p.phone, p.homepage, p.contactOther]
-    .map(x => String(x || '').trim())
-    .filter(Boolean)
-    .join(' | ');
+  return CareerMarkdown.contactLine(p);
 }
 
 function educationLine(p) {
-  return [p.school, p.faculty, p.degree, [p.educationStart, p.educationEnd].filter(Boolean).join(' – '), p.educationOther]
-    .map(x => String(x || '').trim())
-    .filter(Boolean)
-    .join(' | ');
+  return CareerMarkdown.educationLine(p);
 }
 
 function splitEducation(p) {
@@ -109,7 +99,7 @@ function links(d) {
 
 function migrate(d) {
   if (!Array.isArray(d.philosophy)) {
-    d.philosophy = philosophyDefaults();
+    d.philosophy = [];
     d.projects = d.projects.filter(p => p.id !== 'method');
   }
   d.profile.certifications ??= '';
