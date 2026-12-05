@@ -136,13 +136,16 @@ export function createGeminiClient(vaultKey, signal) {
     if (!apiKey || signal.aborted) {
       throw new Error('请先在「维护区 → 档案维护」配置 Gemini API Key。');
     }
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    // Use SSE streaming so Safari / iOS never drops long requests with "Load failed" idle timeout.
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+    const isGemini4 = /^gemini-4/i.test(model);
     const body = {
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       generationConfig: {
         temperature: 0.25,
         maxOutputTokens: 32768,
+        ...(isGemini4 ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
         ...(jsonMode && !extraTools ? { responseMimeType: 'application/json' } : {}),
         ...(jsonMode && !extraTools && responseSchema ? { responseSchema } : {}),
       },
@@ -157,12 +160,52 @@ export function createGeminiClient(vaultKey, signal) {
       body: JSON.stringify(body),
       signal,
     });
-    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data?.error?.message || `Gemini API HTTP ${res.status}`);
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || `Gemini API HTTP ${res.status}`);
     }
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const text = parts.filter(p => typeof p?.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+
+    const reader = res.body?.getReader();
+    if (!reader) {
+      const fullText = await res.text();
+      return fullText;
+    }
+
+    const sseDecoder = new TextDecoder();
+    let buffer = '';
+    let collected = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += sseDecoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const chunk = JSON.parse(payload);
+          const parts = chunk?.candidates?.[0]?.content?.parts || [];
+          for (const p of parts) {
+            if (typeof p?.text === 'string' && !p.thought) collected += p.text;
+          }
+        } catch { /* ignore partial chunk */ }
+      }
+    }
+    if (buffer.startsWith('data:')) {
+      const payload = buffer.slice(5).trim();
+      if (payload && payload !== '[DONE]') {
+        try {
+          const chunk = JSON.parse(payload);
+          const parts = chunk?.candidates?.[0]?.content?.parts || [];
+          for (const p of parts) {
+            if (typeof p?.text === 'string' && !p.thought) collected += p.text;
+          }
+        } catch { /* ignore */ }
+      }
+    }
+    const text = collected.trim();
     if (!text) throw new Error('Gemini 返回内容为空，请重试。');
     return text;
   }
