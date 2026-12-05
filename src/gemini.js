@@ -132,7 +132,7 @@ export function createGeminiClient(vaultKey, signal) {
     });
   }
 
-  async function callModel(systemInstruction, userPrompt, jsonMode = false) {
+  async function callModel(systemInstruction, userPrompt, jsonMode = false, extraTools = null) {
     if (!apiKey || signal.aborted) {
       throw new Error('请先在「维护区 → 档案维护」配置 Gemini API Key。');
     }
@@ -143,8 +143,9 @@ export function createGeminiClient(vaultKey, signal) {
       generationConfig: {
         temperature: 0.25,
         maxOutputTokens: 16384,
-        ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+        ...(jsonMode && !extraTools ? { responseMimeType: 'application/json' } : {}),
       },
+      ...(extraTools ? { tools: extraTools } : {}),
     };
     const res = await fetch(url, {
       method: 'POST',
@@ -228,11 +229,41 @@ export function createGeminiClient(vaultKey, signal) {
     })).filter(item => item.question);
   }
 
+  async function fetchJDFromUrl(targetUrl) {
+    const system = [
+      'You extract job descriptions from a provided webpage URL using the URL context tool.',
+      'Rules:',
+      '1. Read ONLY the content actually retrieved from the provided URL. Never invent or guess job requirements.',
+      '2. If the page requires login, is blocked, or does not contain an actual job description, return JSON with `"ok": false` and a short Chinese `"reason"`.',
+      '3. Otherwise return JSON with `"ok": true`, `"title"` (format: "Job Title - Company"), and `"jd"` (clean, complete plain-text job description including responsibilities, requirements, qualifications, location, and team context).',
+      '4. Output ONLY a single JSON object wrapped in ```json ... ```.',
+    ].join('\n');
+
+    const user = `Please retrieve and extract the complete job description from this URL:\n${targetUrl}`;
+    const raw = await callModel(system, user, false, [{ url_context: {} }]);
+    const fence = raw.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/i);
+    const jsonText = fence ? fence[1] : raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonText);
+    } catch {
+      throw new Error('网页内容格式异常，未能解析出 JD，请手动复制粘贴。');
+    }
+    if (!parsed?.ok || !String(parsed.jd || '').trim() || String(parsed.jd || '').trim().length < 40) {
+      throw new Error(parsed?.reason || '该招聘网页可能受登录态、反爬或动态渲染限制无法直接读取，请手动复制粘贴 JD 原文。');
+    }
+    return {
+      title: String(parsed.title || '').trim(),
+      jd: String(parsed.jd || '').trim(),
+    };
+  }
+
   window.careerGemini = {
     isReady: () => Boolean(apiKey && !signal.aborted),
     getModel: () => model,
     generateCV,
     generateInterviewQA,
+    fetchJDFromUrl,
   };
 
   signal.addEventListener('abort', () => {
